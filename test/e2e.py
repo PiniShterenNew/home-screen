@@ -44,9 +44,9 @@ with sync_playwright() as p:
     ph.locator('.code input').fill('111111');ph.wait_for_timeout(2500);ok('לא נכון' in ph.inner_text('.wrong'),'wrong code explained')
     ph.locator('.code input').fill(code);ph.wait_for_selector('.compose',timeout=8000);tv.wait_for_timeout(2500);ok(not tv.locator('#pair').is_visible(),'pairing closes on tv')
     ph.wait_for_timeout(1500);ph.screenshot(path=S+'ph-empty.png')
-    ph.fill('.compose textarea','חוזר ב־19:00, יש מרק במקרר');t=time.time();ph.click('[aria-label="הצגה על המסך"]');[(ph.wait_for_timeout(110),ph.screenshot(path=S+f'fly{i}.png')) for i in range(4)]
+    ph.fill('.compose textarea','חוזר ב־19:00, יש מרק במקרר');t=time.time();ph.get_by_role('button',name='להציג על המסך').click();[(ph.wait_for_timeout(110),ph.screenshot(path=S+f'fly{i}.png')) for i in range(4)]
     tv.wait_for_selector('.note',timeout=5000);ok('חוזר' in tv.inner_text('.note'),f'note reached tv in {time.time()-t:.2f}s')
-    for n in('לאסוף את החבילה מהדואר','<b>בדיקה</b> & "מרכאות"'):ph.fill('.compose textarea',n);ph.click('[aria-label="הצגה על המסך"]');ph.wait_for_timeout(700)
+    for n in('לאסוף את החבילה מהדואר','<b>בדיקה</b> & "מרכאות"'):ph.fill('.compose textarea',n);ph.get_by_role('button',name='להציג על המסך').click();ph.wait_for_timeout(700)
     ph.locator('.note',has_text='חוזר').click();ph.locator('.actions.open').get_by_text('הצמדה למעלה').click();ph.wait_for_timeout(600);ok('חוזר' in ph.locator('.note').first.inner_text(),'pinned note first')
     ph.locator('.note',has_text='בדיקה').click();ph.screenshot(path=S+'ph-note-open.png');ph.locator('.actions.open').get_by_text('מחיקה').click();ph.wait_for_timeout(1500);ok(ph.locator('.note',has_text='בדיקה').count()==0,'delete');ph.locator('.toast button').click();ph.wait_for_timeout(1200);ok(ph.locator('.note',has_text='בדיקה').count()==1,'undo restores')
     ph.locator('.note',has_text='בדיקה').click();ph.wait_for_timeout(400);ph.locator('.actions.open').get_by_text('מחיקה').click();ph.wait_for_timeout(5600);ph.screenshot(path=S+'ph-home.png')
@@ -55,8 +55,8 @@ with sync_playwright() as p:
     art=apps[1]['image'];play=dict(app='a.b0',on=True,title='עומר אדם, פלאזה אתנה',by='עומר אדם',art=art,at=61000,length=215000,can=['seek','next','previous'])
     ph.locator('.tabs button',has_text='שלט').click();apps[0]['id']='com.google.android.youtube.tv';play['app']=apps[0]['id'];st=dict(on=True,app=apps[0]['id'],back=True,volume=6,max=15,remote='ready',apps=apps,playing=play);box('status',st);ph.wait_for_timeout(1500)
     ok('attend' in presses(),'remote tab wakes the key line');ph.screenshot(path=S+'ph-remote.png')
-    ph.click('.play');ph.click('.dpad .u',position=dict(x=118,y=26));ph.click('.ok');ph.wait_for_timeout(700);pr=presses();ok(pr==['playPause','k 19','k 23'] or pr==['playPause','key k 19','key k 23'],f'keys reach the box {pr}')
-    d=ph.locator('.dpad').bounding_box();ph.mouse.move(d['x']+d['width']-20,d['y']+d['height']/2);ph.mouse.down();ph.wait_for_timeout(1000);ph.mouse.up();ph.wait_for_timeout(500);n=len(presses());ph.wait_for_timeout(500);ok(3<=n<=7 and not presses(),f'held arrow repeats {n} times and stops')
+    ph.click('.play');ph.click('.dpad .u');ph.click('.ok');ph.wait_for_timeout(700);pr=presses();ok(pr==['playPause','k 19','k 23'] or pr==['playPause','key k 19','key k 23'],f'keys reach the box {pr}')
+    d=ph.locator('.dpad .r').bounding_box();ph.mouse.move(d['x']+d['width']-20,d['y']+d['height']/2);ph.mouse.down();ph.wait_for_timeout(1000);ph.mouse.up();ph.wait_for_timeout(500);n=len(presses());ph.wait_for_timeout(500);ok(3<=n<=7 and not presses(),f'held arrow repeats {n} times and stops')
     o=ph.locator('.ok').bounding_box();ph.mouse.move(o['x']+30,o['y']+30);ph.mouse.down();ph.wait_for_timeout(700);ph.mouse.up();ph.wait_for_timeout(500);pr=presses();ok(pr==['key h 23'],f'long OK {pr}')
     v=ph.locator('.volume').bounding_box();x,y=v['x']+40,v['y']+60;ph.mouse.move(x,y);ph.mouse.down();ph.mouse.move(x,y+3);ph.mouse.up();ph.wait_for_timeout(500);pr=presses();ok(pr==['volume 7'],f'a touch near the top is one step up {pr}')
     ph.mouse.move(x,y+100);ph.mouse.down();ph.mouse.move(x,y+20,steps=10);box('status',dict(volume=7));ph.wait_for_timeout(400);shown=ph.locator('.volume').get_attribute('aria-valuenow');ph.mouse.up();pr=presses();steps=[int(q.split()[1]) for q in pr];ok(steps==sorted(steps) and steps[0]==8 and str(steps[-1])==shown,f'drag goes step by step, late reports ignored {steps} shown {shown}')
@@ -93,7 +93,7 @@ with sync_playwright() as p:
     ph.get_by_label('חדשות על המסך').click();ph.get_by_label('שערים על המסך').click();tv.wait_for_timeout(4000);tv.screenshot(path=S+'tv-markets.png')
     ph.click('[aria-label="הגדרות"]');ph.wait_for_timeout(500);ph.screenshot(path=S+'ph-settings.png');ph.get_by_text('סגירה').click()
     # offline note
-    ph.locator('.tabs button').first.click();phc.set_offline(True);ph.wait_for_timeout(2500);ph.fill('.compose textarea','נכתב בלי רשת');ph.click('[aria-label="הצגה על המסך"]');ph.wait_for_timeout(1500);ph.screenshot(path=S+'ph-offline.png')
+    ph.locator('.tabs button').first.click();phc.set_offline(True);ph.wait_for_timeout(2500);ph.fill('.compose textarea','נכתב בלי רשת');ph.get_by_role('button',name='להציג על המסך').click();ph.wait_for_timeout(1500);ph.screenshot(path=S+'ph-offline.png')
     n=len(json.loads(box('state'))['notes']);phc.set_offline(False);ph.wait_for_timeout(9000);ok(len(json.loads(box('state'))['notes'])==n+1,'offline note is delivered later')
     # rest
     tv.evaluate("(()=>{const d=Date.now;Date.now=()=>d()+36e5})()");tv.wait_for_timeout(1500);tv.screenshot(path=S+'tv-rest.png');ok(tv.evaluate("document.body.classList.contains('rest')"),'rest mode')

@@ -21,11 +21,11 @@ Private details (address of the box, signing key, project ids) are in `CLAUDE.lo
 ## Open work, in order
 
 ### 1. Redesign the phone app (he called the present look ugly)
-Two rounds were rejected. Do not polish the present look and do not build a third one blind.
+Three rounds were rejected. Do not polish the present look and do not build another one blind.
 - First show **three clearly different directions** as rendered screens with real content (home, remote, arranging the screen), each with its own typeface, palette and components. He chooses, then it is built.
 - Use the design skills that are installed. Ask him for an app whose design he likes.
 - Everything is on the table: type, colour, layout, components, motion. All styling is in `src/phone/phone.css`; behaviour is separate and works, so keep it.
-- Rejected so far: navy with amber cards; blurred TV picture as the ground, glass surfaces and yellow note paper. Both used Heebo.
+- Rejected so far: navy with amber cards; blurred TV picture as the ground, glass surfaces and yellow note paper. Both used Heebo. Third: a moulded grey-green remote with raised keys and green displays (Rubik, Handjet), which is what this branch holds; it is not deployed.
 - Signs of generic AI design he does not want: arrows on every button, dot separators, small labels above headings, cream background with an italic word, sparkle icons, everything inside cards, the word "quiet", numbered sections, pulsing dots, blurred glow behind the hero, Instrument Serif, cards with a coloured side border, three icon cards in a row, a pill above the headline, invented statistics, two-word sentences, fade in on scroll, dithering.
 - Hebrew typefaces only from families with real Hebrew letters. Check on a 390x844 screen, with the iPhone's safe areas, and on his phone.
 

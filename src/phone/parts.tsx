@@ -5,8 +5,8 @@ import { smoothly, tap } from "./motion";
 import { isOn, type Data } from "./store";
 
 export { tap };
-export function Round({ icon, label, onClick, accent, disabled }: { icon: IconName; label: string; onClick: () => void; accent?: boolean; disabled?: boolean }) {
-  return <button type="button" className={"round" + (accent ? " accent" : "")} aria-label={label} onClick={onClick} disabled={disabled}><Icon name={icon} size={22} /></button>;
+export function Round({ icon, label, onClick, red }: { icon: IconName; label: string; onClick: () => void; red?: boolean }) {
+  return <button type="button" className={"round" + (red ? " red" : "")} aria-label={label} onClick={onClick}><Icon name={icon} size={22} /></button>;
 }
 export function Tile({ app }: { app: TvApp }) { return app.image ? <img className="tile" src={app.image} alt="" /> : <span className="tile">{app.label}</span>; }
 
@@ -52,7 +52,7 @@ export function Sheet({ title, onClose, onSave, children }: { title: string; onC
       <div className="sheet-body" style={dy ? { transform: `translateY(${dy}px)`, transition: "none" } : undefined}>
         <div className="grab" onPointerDown={(e) => { from.current = e.clientY; e.currentTarget.setPointerCapture(e.pointerId); }}
           onPointerMove={(e) => from.current !== null && setDy(Math.max(0, e.clientY - from.current))} onPointerUp={end} onPointerCancel={end} />
-        <header><h1>{title}</h1><button type="button" className="pill accent" onClick={() => { onSave?.(); close(); }}>{onSave ? "שמירה" : "סגירה"}</button></header>
+        <header><h1>{title}</h1><button type="button" className={"pill" + (onSave ? " accent" : "")} onClick={() => { onSave?.(); close(); }}>{onSave ? "שמירה" : "סגירה"}</button></header>
         {children}
       </div>
     </dialog>
@@ -101,7 +101,7 @@ export function DragList<T extends { id: string; label: string }>({ items, onOrd
         const at = ids.indexOf(item.id), on = drag?.id === item.id;
         return (
           <div key={item.id} role="listitem" className={"drag-row" + (on ? " lifted" : "")} onPointerDown={(e) => down(e, item.id)} onContextMenu={(e) => e.preventDefault()}
-            style={{ transform: `translateY(${on ? drag.y : at * ROW}px)${on ? " scale(1.03)" : ""}` }}>
+            style={{ transform: `translateY(${on ? drag.y : at * ROW}px)` }}>
             {row(item)}
             <button type="button" className="handle" aria-label={`${item.label}, מקום ${at + 1}. חצים למעלה ולמטה משנים את הסדר`}
               onKeyDown={(e) => { const d = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0; if (d) { e.preventDefault(); onOrder(place(item.id, at + d), true); } }}><Icon name="grip" size={22} /></button>

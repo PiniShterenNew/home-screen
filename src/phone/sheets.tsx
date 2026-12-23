@@ -37,7 +37,7 @@ export function WidgetSheet({ id, onClose }: { id: WidgetId; onClose: () => void
     const c = countdownText(s.countdown);
     return (
       <Sheet title="ספירה לאחור" onClose={onClose} onSave={save("countdown")}>
-        <div className="result">{c.big && <b>{c.big}</b>}<span>{c.text}</span></div>
+        <div className="result lcd">{c.big && <b>{c.big}</b>}<span>{c.text}</span></div>
         <label className="field"><span>שם</span><input value={s.countdown.label} maxLength={40} placeholder="יום ההולדת" onChange={(e) => patch({ countdown: { ...s.countdown, label: e.target.value } })} /></label>
         <MonthPicker value={s.countdown.date} onPick={(date) => patch({ countdown: { ...s.countdown, date } })} />
       </Sheet>
