@@ -1,12 +1,11 @@
-import "@fontsource-variable/handjet";
-import "@fontsource-variable/rubik";
+import "@fontsource-variable/google-sans";
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { countdownText, liveNotes, NEWS, settingsOf, sortApps, type Note, type WidgetId } from "../shared/model";
 import { sceneUrl } from "../shared/scene";
 import { Icon, type IconName } from "./icons";
 import "./phone.css";
-import { rollUp, smoothly, tap } from "./motion";
+import { smoothly, tap } from "./motion";
 import { DragList, Preview, Round, Segments, Sheet, Tile } from "./parts";
 import { FitSheet, Fitted } from "./fit";
 import { Art, Remote, powerOff } from "./remote";
@@ -31,13 +30,13 @@ function Pair() {
   };
   return (
     <main className="pair">
-      <div><img src={sceneUrl("dusk")} alt="" /></div>
+      <img src={sceneUrl("dusk")} alt="" />
       <div>
         <h1>מחברים את הטלפון למסך</h1>
         <p>{inBrowser ? "קודם מוסיפים את האפליקציה למסך הבית: כפתור השיתוף, ואז \"הוספה למסך הבית\". פותחים אותה משם וסורקים." : "על הטלוויזיה מופיע ריבוע לסריקה. סורקים פעם אחת וזהו."}</p>
         <button type="button" className="pill accent big" disabled={busy} onClick={() => setScan(true)}><Icon name="scan" size={24} />סריקת הקוד מהטלוויזיה</button>
         <p className="or">או מקלידים את שש הספרות שלידו</p>
-        <label className="code lcd" dir="ltr">
+        <label className="code" dir="ltr">
           <input aria-label="קוד מהטלוויזיה" inputMode="numeric" autoComplete="one-time-code" value={code} disabled={busy} onChange={(e) => type(e.target.value)} />
           {Array.from({ length: 6 }, (_, i) => <span key={i} className={i === code.length && !busy ? "next" : ""}>{code[i]}</span>)}
         </label>
@@ -73,33 +72,31 @@ function Home({ data, onRemote }: { data: Data; onRemote: () => void }) {
     if (!text.trim()) return;
     tap();
     area.current!.blur();
-    rollUp(area.current!);
     addNote(text.trim(), UNTIL[until][1]()); setText(""); setUntil("always");
   };
   const erase = (id: string, note: Note) => { setLeaving(id); setTimeout(() => { removeNote(id); setLeaving(""); }, 240); setOpen(null); setUndo({ id, note }); clearTimeout(timer.current); timer.current = window.setTimeout(() => setUndo(null), 5000); };
-  useEffect(() => { const a = area.current!; a.style.height = "auto"; a.style.height = Math.min(a.scrollHeight, 190) + "px"; }, [text]);
+  useEffect(() => { const a = area.current!; a.style.height = "auto"; a.style.height = Math.min(a.scrollHeight, 124) + "px"; }, [text]);
   return (
     <>
       {data.tv.note && isOn(data) && <div className="bar"><p>הפתק מוצג עכשיו על כל המסך</p><button type="button" className="pill" onClick={() => press("dismiss")}>סגירה</button></div>}
-      {playing && !data.tv.note && <div className="bar"><button type="button" className="bar-main" onClick={onRemote}><Art data={data} playing={playing} /><p dir="auto">{playing.title ?? "מתנגן עכשיו"}<small>{playing.by}</small></p></button><Round icon={playing.on ? "pause" : "playing"} label={playing.on ? "השהיה" : "ניגון"} onClick={() => { tap(); press("playPause"); }} /></div>}
-      <form className="compose" onSubmit={(e) => { e.preventDefault(); send(); }}>
-        <div className="lcd"><textarea ref={area} rows={2} maxLength={300} aria-label="פתק למסך" placeholder="מה לכתוב על המסך?" value={text} onChange={(e) => setText(e.target.value)} />
-          <p><span>נשאר {UNTIL[until][0]}</span><span>{text.length} מתוך 300</span></p></div>
-        <div className="keys"><button type="button" className="pill" onClick={() => setChoose(true)}><Icon name="clock" size={20} />משך</button><button type="submit" className="pill accent" disabled={!text.trim()}>להציג על המסך</button></div>
-      </form>
+      {playing && !data.tv.note && <div className="bar"><button type="button" className="bar-main" onClick={onRemote}><Art data={data} playing={playing} /><p dir="auto">{playing.title ?? "מתנגן עכשיו"}<small>{playing.by}</small></p></button><Round accent icon={playing.on ? "pause" : "playing"} label={playing.on ? "השהיה" : "ניגון"} onClick={() => { tap(); press("playPause"); }} /></div>}
       <ul className="notes">
-        {Object.entries(data.waiting).map(([id, n]) => <li key={id}><div className="note waiting"><Icon name="clock" size={22} /><span dir="auto">{n.text}<small>{data.connected ? "נשלח" : "מחכה לחיבור"}</small></span></div></li>)}
+        {Object.entries(data.waiting).map(([id, n]) => <li key={id} className="mine waiting"><p className="note" dir="auto">{n.text}</p><small>{data.connected ? "נשלח" : "מחכה לחיבור"}</small></li>).reverse()}
         {notes.filter((n) => !data.waiting[n.id]).map(({ id, ...n }) => (
-          <li key={id} className={leaving === id ? "leaving" : undefined}><div>
-            <button type="button" className="note" aria-expanded={open === id} onClick={() => setOpen(open === id ? null : id)}>
-              {n.pinned && <Icon name="pin" size={22} />}<span dir="auto">{n.text}{id === notes[0].id && <small>{[n.by && n.by !== myName() ? n.by : "", id === data.tv.shown ? "הוצג על הטלוויזיה" : "מופיע במסך הבית"].filter(Boolean).join(", ")}</small>}</span><time>{whenText(n.at)}</time>
-            </button>
-            <div className={"actions" + (open === id ? " open" : "")} inert={open !== id}><div><button type="button" className="pill" onClick={() => { pinNote(id, !n.pinned); setOpen(null); }}><Icon name="pin" size={18} />{n.pinned ? "ביטול הצמדה" : "הצמדה למעלה"}</button><button type="button" className="pill" onClick={() => erase(id, n)}><Icon name="close" size={18} />מחיקה</button></div></div>
-          </div></li>
+          <li key={id} className={[!n.by || n.by === myName() ? "mine" : "", leaving === id ? "leaving" : ""].join(" ")}>
+            <button type="button" className="note" dir="auto" aria-expanded={open === id} onClick={() => setOpen(open === id ? null : id)}>{n.text}</button>
+            <small>{n.pinned && <Icon name="pin" size={15} />}{[n.by && n.by !== myName() ? n.by : "", whenText(n.at), id !== notes[0].id ? "" : id === data.tv.shown ? "הוצג על הטלוויזיה" : "מופיע במסך הבית"].filter(Boolean).join(", ")}</small>
+            {open === id && <div className="actions open"><button type="button" className="pill" onClick={() => { pinNote(id, !n.pinned); setOpen(null); }}><Icon name="pin" size={18} />{n.pinned ? "ביטול הצמדה" : "הצמדה"}</button><button type="button" className="pill" onClick={() => erase(id, n)}><Icon name="close" size={18} />מחיקה</button></div>}
+          </li>
         ))}
         {!notes.length && !Object.keys(data.waiting).length && <li className="empty">כאן יופיעו הפתקים שכתבת. כל פתק חדש עולה על הטלוויזיה לכמה שניות, מעל כל מה שפועל, והסרט או השיר מחכים.</li>}
       </ul>
-      {undo && <div className="toast lcd" role="status">הפתק נמחק<button type="button" onClick={() => { restoreNote(undo.id, undo.note); setUndo(null); }}>ביטול</button></div>}
+      <form className="compose" onSubmit={(e) => { e.preventDefault(); send(); }}>
+        <textarea ref={area} rows={1} maxLength={300} aria-label="פתק למסך" placeholder="כתיבה למסך" value={text} onChange={(e) => setText(e.target.value)} />
+        <button type="button" className={"until" + (until === "always" ? "" : " set")} aria-label={`כמה זמן להציג: ${UNTIL[until][0]}`} onClick={() => setChoose(true)}><Icon name="clock" size={20} /><span>{UNTIL[until][0]}</span></button>
+        <Round icon="send" label="הצגה על המסך" accent disabled={!text.trim()} onClick={send} />
+      </form>
+      {undo && <div className="toast" role="status">הפתק נמחק<button type="button" onClick={() => { restoreNote(undo.id, undo.note); setUndo(null); }}>ביטול</button></div>}
       {choose && <Sheet title="כמה זמן להציג" onClose={() => setChoose(false)}><Choices label="משך" options={Object.entries(UNTIL).map(([k, v]) => [k, v[0]])} chosen={[until]} onPick={(k) => { tap(); smoothly(() => { setUntil(k); setChoose(false); }, "sheet"); }} /></Sheet>}
     </>
   );
@@ -174,7 +171,7 @@ function Screen({ data, order, setOrder }: { data: Data; order: string[] | null;
   const [part, setPart] = useState<Part>("widgets"), names = Object.keys(PARTS) as Part[];
   return (
     <>
-      <Segments options={names} value={part} onPick={(next) => smoothly(() => setPart(next))}>{(k) => PARTS[k]}</Segments>
+      <Segments options={names} value={part} onPick={(next) => smoothly(() => setPart(next), names.indexOf(next) > names.indexOf(part) ? "on" : "back")}>{(k) => PARTS[k]}</Segments>
       <div className="part">{part === "widgets" ? <Widgets data={data} /> : part === "background" ? <Background data={data} /> : <Apps data={data} order={order} setOrder={setOrder} />}</div>
     </>
   );
@@ -188,15 +185,15 @@ function App() {
   if (data.phase === "loading") return <main className="loading" aria-busy="true"><img src="/icon-192.png" alt="" /></main>;
   if (data.phase === "failed") return <main className="page"><h1>האפליקציה לא הצליחה להתחבר</h1><p>בודקים שיש אינטרנט ומנסים שוב.</p><button type="button" className="pill accent" onClick={() => location.reload()}>ניסיון נוסף</button></main>;
   if (data.phase === "pairing") return <Pair />;
-  const on = isOn(data) && data.connected, current = data.tv.apps?.find((a) => a.id === data.tv.app);
-  const go = (next: Tab) => smoothly(() => { setTab(next); scrollTo(0, 0); });
+  const on = isOn(data) && data.connected;
+  const go = (next: Tab) => smoothly(() => { setTab(next); scrollTo(0, 0); }, ORDER.indexOf(next) > ORDER.indexOf(tab) ? "on" : "back");
   const state = order ? { ...data.state, settings: { ...settingsOf(data.state), appOrder: order } } : data.state;
   return (
     <>
-      <main className="page">
+      <main className={"page " + tab}>
         <header>
-          <h1>{{ home: "הסלון", remote: "שלט", screen: "המסך" }[tab]}<small>{!data.connected ? "אין חיבור לאינטרנט" : !on ? "הטלוויזיה כבויה" : tab === "remote" ? "מחובר לטלוויזיה" : current ? `פתוח עכשיו: ${current.label}` : "הטלוויזיה במסך הבית"}</small></h1>
-          {tab === "remote" && on && data.tv.remote === "ready" && <Round red icon="power" label="כיבוי הטלוויזיה" onClick={powerOff} />}
+          <h1>{{ home: "הסלון", remote: "שלט", screen: "המסך" }[tab]}{!on && <small>{data.connected ? "הטלוויזיה כבויה" : "אין חיבור לאינטרנט"}</small>}</h1>
+          {tab === "remote" && on && data.tv.remote === "ready" && <Round icon="power" label="כיבוי הטלוויזיה" onClick={powerOff} />}
           <Round icon="gear" label="הגדרות" onClick={() => setSettingsOpen(true)} />
         </header>
         <Preview data={data} state={state} hidden={tab === "remote"} />

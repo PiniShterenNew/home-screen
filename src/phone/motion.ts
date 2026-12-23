@@ -1,7 +1,7 @@
 import { flushSync } from "react-dom";
 
 export const calm = matchMedia("(prefers-reduced-motion: reduce)");
-/** Changes what is on screen and lets the browser carry the old picture into the new one. A sheet slides away, anything else just changes. */
+/** Changes what is on screen and lets the browser carry the old picture into the new one. Way says where a page comes from. */
 export function smoothly(update: () => void, way = "") {
   if (!document.startViewTransition || calm.matches) return update();
   document.documentElement.dataset.way = way;
@@ -20,13 +20,4 @@ export function tap() {
     document.head.append(click);
   }
   click.click();
-}
-
-/** What was sent rolls up out of the display, a line of dots at a time. */
-export function rollUp(area: HTMLTextAreaElement) {
-  if (calm.matches) return;
-  const sent = Object.assign(document.createElement("div"), { className: "sent", textContent: area.value, ariaHidden: "true" });
-  area.after(sent);
-  sent.animate({ transform: ["none", `translateY(-${sent.offsetHeight + 16}px)`] }, { duration: 420, easing: "steps(12)" }).onfinish = () => sent.remove();
-  area.animate({ opacity: [0, 0] }, 420);
 }
