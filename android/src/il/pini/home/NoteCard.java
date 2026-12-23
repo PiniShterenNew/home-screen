@@ -122,7 +122,7 @@ class NoteCard extends View {
 
     @Override
     protected void onSizeChanged(int w, int h, int oldW, int oldH) {
-        shade.setShader(new LinearGradient(0, 0, w, 0, new int[] { 0xD9060C18, 0xF5060C18 }, null, Shader.TileMode.CLAMP));
+        shade.setShader(new LinearGradient(0, 0, w, 0, new int[] { 0xEB060C18, 0xFA060C18 }, null, Shader.TileMode.CLAMP));
     }
 
     @Override

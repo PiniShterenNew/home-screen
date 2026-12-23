@@ -8,10 +8,10 @@ body { color: #fff; font-family: "Heebo Variable", Heebo, sans-serif; }
 .bg { position: absolute; inset: 0; opacity: 0; transition: opacity 1.6s ease; }
 .bg.on { opacity: 1; }
 /* dark only where words lie, so the middle of a picture stays as it is */
-#shade { position: absolute; inset: 0; background: radial-gradient(1100px 560px at 100% 0, rgba(6,12,24,.6), rgba(6,12,24,0)), linear-gradient(0deg, rgba(6,12,24,.82), rgba(6,12,24,.5) 26%, rgba(6,12,24,0) 58%); }
+#shade { position: absolute; inset: 0; background: radial-gradient(1250px 640px at 100% 0, rgba(6,12,24,.78), rgba(6,12,24,.6) 40%, rgba(6,12,24,0)), linear-gradient(0deg, rgba(6,12,24,.82), rgba(6,12,24,.5) 26%, rgba(6,12,24,0) 58%); }
 #home { position: absolute; inset: 0; transition: transform 2s ease; }
 
-#lead { position: absolute; top: 64px; right: 96px; }
+#lead { position: absolute; top: 64px; right: 96px; text-shadow: 0 2px 20px rgba(6,12,24,.5); }
 #clock { display: block; font-size: 172px; line-height: .8; font-weight: 500; letter-spacing: -7px; text-align: right; font-variant-numeric: tabular-nums; }
 #date { font-size: 40px; margin-top: 34px; display: flex; gap: 30px; }
 .soft { color: var(--soft); }
