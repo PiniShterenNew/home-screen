@@ -24,9 +24,11 @@ export function parseCalendar(source, now = new Date()) {
   for (const item of Object.values(ical.sync.parseICS(source))) {
     if (item?.type !== "VEVENT") continue;
     const allDay = item.datetype === "date";
-    const starts = item.rrule ? item.rrule.between(now, horizon) : [item.start];
+    // an all-day event stays until its day is over
+    const from = allDay ? new Date(+now - 864e5) : now;
+    const starts = item.rrule ? item.rrule.between(from, horizon) : [item.start];
     for (const at of starts) {
-      if (at >= now && at <= horizon) events.push({ at: at.toISOString(), title: String(item.summary?.val ?? item.summary ?? ""), allDay });
+      if (at > from && at <= horizon) events.push({ at: at.toISOString(), title: String(item.summary?.val ?? item.summary ?? ""), allDay });
     }
   }
   return events.sort((a, b) => a.at.localeCompare(b.at)).slice(0, 4);

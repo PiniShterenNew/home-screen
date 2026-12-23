@@ -10,6 +10,7 @@ def img(n,c):
 apps=[dict(id='a.b'+str(i),label=n,banner=True,image=img(n,col[i])) for i,n in enumerate(names)]
 native='''const X=(p)=>{const r=new XMLHttpRequest();r.open("GET","/box/"+p,false);r.send();return r.responseText};
 window.opened=[];window.Native={apps:()=>JSON.stringify(%s),open:(i)=>opened.push(i),photo:(i)=>{const r=X("photo/"+i);return r.startsWith("data:")?r:null},pair:()=>X("pair"),state:()=>{const s=X("state");return s==="null"?null:s},ready:()=>{let l="";setInterval(async()=>{const s=await(await fetch("/box/state")).text();if(s!==l&&s!=="null"){l=s;screenApi.state(JSON.parse(s))}},150)}};'''%json.dumps(apps)
+BASE=os.environ.get('BASE','http://127.0.0.1:5720')
 ok=lambda c,m:print(('PASS ' if c else 'FAIL ')+m)
 px=os.environ.get('HTTPS_PROXY')
 with sync_playwright() as p:
@@ -22,11 +23,14 @@ with sync_playwright() as p:
     d0=D.datetime.now(D.timezone(D.timedelta(hours=2)));base=d0.replace(hour=0,minute=0,second=0,microsecond=0,tzinfo=None);H=[base+D.timedelta(hours=i) for i in range(144)]
     import math
     W=dict(current=dict(time=d0.strftime('%Y-%m-%dT%H:%M'),temperature_2m=16.4,weather_code=1,wind_speed_10m=9,is_day=1),hourly=dict(time=[h.strftime('%Y-%m-%dT%H:%M') for h in H],temperature_2m=[14+5*math.sin((h.hour-8)/24*6.28) for h in H],weather_code=[[0,1,3,61][h.hour//6] for h in H],is_day=[int(6<h.hour<17) for h in H]),daily=dict(time=[(base+D.timedelta(days=i)).strftime('%Y-%m-%d') for i in range(6)],weather_code=[1,61,2,0,0,3],temperature_2m_max=[19,16,18,19,20,18],temperature_2m_min=[11,11,10,9,10,11],sunrise=['2026-12-23T06:36']*6,sunset=['2026-12-23T16:41']*6))
+    def fwd(r):
+        q=r.request;r.fulfill(body=U.urlopen(U.Request('http://127.0.0.1:5721/'+q.url.split('/box/')[1],data=q.post_data_buffer)).read())
+    tvc.route('**/box/**',fwd)
     for x in(tvc,phc):x.route('**/api.open-meteo.com/**',lambda r:r.fulfill(json=W,headers={'access-control-allow-origin':'*'}))
-    tv.goto('http://127.0.0.1:5720/tv/index.html');tv.wait_for_timeout(2500)
+    tv.goto(BASE+'/tv/');tv.wait_for_timeout(2500)
     tv.screenshot(path=S+'tv-pair.png');code=tv.locator('#pair strong').inner_text().replace(' ','');ok(len(code)==6 and tv.locator('#pair').is_visible(),'tv shows a code')
     box('status',dict(on=True,app='',back=True,volume=40,apps=apps))
-    ph.goto('http://127.0.0.1:5720/');ph.wait_for_selector('.code');ph.wait_for_timeout(500);ph.screenshot(path=S+'ph-pair.png')
+    ph.goto(BASE+'/');ph.wait_for_selector('.code');ph.wait_for_timeout(500);ph.screenshot(path=S+'ph-pair.png')
     ph.locator('.code input').fill('111111');ph.wait_for_timeout(2500);ok('לא נכון' in ph.inner_text('.wrong'),'wrong code explained')
     ph.locator('.code input').fill(code);ph.wait_for_selector('.compose',timeout=8000);tv.wait_for_timeout(2500);ok(not tv.locator('#pair').is_visible(),'pairing closes on tv')
     ph.wait_for_timeout(1500);ph.screenshot(path=S+'ph-empty.png')
