@@ -9,3 +9,5 @@ android/build
 android/home.apk
 android/home.jks
 android/*.idsig
+test/.token
+CLAUDE.local.md

@@ -1,7 +1,7 @@
 // A stand-in phone for checks on the box: node t.mjs join <code> | p <action> [value] [wait ms] ... | st | note <id> <text> | del <id> | bye
 import fs from "node:fs";
 import { RealtimeClient } from "@supabase/realtime-js";
-const { url, key } = JSON.parse(fs.readFileSync(new URL("../public/config.json", import.meta.url))), F = "/home/claude/keep/token";
+const { url, key } = JSON.parse(fs.readFileSync(new URL("../public/config.json", import.meta.url))), F = new URL(".token", import.meta.url);
 const rpc = async (n, a = {}) => { const r = await fetch(`${url}/rest/v1/rpc/${n}`, { method: "POST", headers: { apikey: key, "content-type": "application/json" }, body: JSON.stringify(a) }); const t = await r.text(); if (!r.ok) throw Error(t); return t ? JSON.parse(t) : null; };
 const [, , k, ...a] = process.argv;
 if (k === "join") { const t = await rpc("join_home", { code: a[0], name: "בדיקה" }); if (!t) throw Error("wrong code"); fs.writeFileSync(F, t); console.log("joined"); process.exit(); }

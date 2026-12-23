@@ -1,6 +1,8 @@
 import json,time,sys,os,urllib.request as U
 from playwright.sync_api import sync_playwright
-S='/home/claude/v2/test/shots/';os.makedirs(S,exist_ok=True)
+import tempfile
+HERE=os.path.dirname(os.path.abspath(__file__))+'/';TMP=tempfile.gettempdir().replace('\\','/')
+S=HERE+'shots/';os.makedirs(S,exist_ok=True)
 box=lambda p,b=None:U.urlopen(U.Request('http://127.0.0.1:5721/'+p,data=json.dumps(b).encode() if b is not None else None)).read().decode()
 col=['#B3261E','#17663A','#7A1016','#0E6F6A','#2D3E8C','#5A3A8A','#24506E','#7A5A1E']
 names=['YouTube','Spotify','Netflix','Partner TV','מאקו','כאן 11','AirScreen','הגדרות']
@@ -15,8 +17,8 @@ ok=lambda c,m:print(('PASS ' if c else 'FAIL ')+m)
 px=os.environ.get('HTTPS_PROXY')
 def scan(p,tv,code):
     import subprocess
-    tv.screenshot(path='/tmp/qr.png');subprocess.run('ffmpeg -loglevel error -y -loop 1 -i /tmp/qr.png -t 1 -r 10 -vf "crop=1080:1080:0:0,scale=720:720,rotate=0.08,pad=1280:720:280:0" -pix_fmt yuv420p /tmp/qr.y4m',shell=True,check=True)
-    b=p.chromium.launch(args=['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--use-file-for-fake-video-capture=/tmp/qr.y4m'],proxy={'server':px,'bypass':'127.0.0.1,localhost'} if px else None)
+    tv.screenshot(path=TMP+'/qr.png');subprocess.run('ffmpeg -loglevel error -y -loop 1 -i "'+TMP+'/qr.png" -t 1 -r 10 -vf "crop=1080:1080:0:0,scale=720:720,rotate=0.08,pad=1280:720:280:0" -pix_fmt yuv420p "'+TMP+'/qr.y4m"',shell=True,check=True)
+    b=p.chromium.launch(args=['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--use-file-for-fake-video-capture='+TMP+'/qr.y4m'],proxy={'server':px,'bypass':'127.0.0.1,localhost'} if px else None)
     c=b.new_context(viewport={'width':390,'height':844},device_scale_factor=2);g=c.new_page();g.on('pageerror',lambda e:print('PAGEERR scan',e));g.goto(BASE+'/');g.get_by_text('סריקת הקוד').click()
     try: g.wait_for_selector('.compose',timeout=9000);ok(True,'scanning the qr pairs the phone')
     except Exception: g.screenshot(path=S+'ph-scan.png');ok(False,'scanning the qr pairs the phone')
@@ -81,7 +83,7 @@ with sync_playwright() as p:
     tv.wait_for_timeout(1500);tv.screenshot(path=S+'tv-home.png')
     tv.keyboard.press('ArrowLeft');tv.keyboard.press('Enter');ok(len(tv.evaluate('opened'))==1,'remote arrows and enter open an app')
     # photo
-    ph.get_by_role('tab',name='רקע').click();ph.set_input_files('.photos input','/home/claude/v2/test/pic.jpg');ph.wait_for_selector('.fit',timeout=9000);ph.wait_for_timeout(1500);ph.screenshot(path=S+'ph-fit.png')
+    ph.get_by_role('tab',name='רקע').click();ph.set_input_files('.photos input',HERE+'pic.jpg');ph.wait_for_selector('.fit',timeout=9000);ph.wait_for_timeout(1500);ph.screenshot(path=S+'ph-fit.png')
     f=ph.locator('.fit').bounding_box();ph.locator('.zoom input').fill('0.5');ph.mouse.move(f['x']+150,f['y']+90);ph.mouse.down();ph.mouse.move(f['x']+230,f['y']+120,steps=5);ph.mouse.up();ph.wait_for_timeout(200);ph.screenshot(path=S+'ph-fit2.png')
     ph.get_by_text('שמירה').click();ph.wait_for_timeout(1500);ph.screenshot(path=S+'ph-background.png');tv.wait_for_timeout(2500);ok(tv.evaluate("document.body.classList.contains('photos')"),'photo reaches tv');tv.screenshot(path=S+'tv-photo-zoom.png')
     fr=list(json.loads(box('state'))['settings']['frames'].values())[0];ok(fr['zoom']>1.2 and fr['x']<.75,f'frame saved {fr}')

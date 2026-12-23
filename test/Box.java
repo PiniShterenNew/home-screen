@@ -3,8 +3,11 @@ import com.sun.net.httpserver.*; import java.net.*; import java.util.*; import j
 /** Runs the box's real connection code on a computer, with a small door for the test. */
 public class Box {
     public static void main(String[] a) throws Exception {
-        String[] px = System.getenv("HTTPS_PROXY").replaceAll("https?://","").replace("/","").split(":");
-        il.pini.home.Socket.dialer = (host, port) -> { java.net.Socket s = new java.net.Socket(px[0], Integer.parseInt(px[1])); s.getOutputStream().write(("CONNECT "+host+":"+port+" HTTP/1.1\r\nHost: "+host+"\r\n\r\n").getBytes()); String h=""; while(!h.endsWith("\r\n\r\n")) h+=(char)s.getInputStream().read(); if(!h.contains(" 200")) throw new java.io.IOException(h); return s; };
+        String proxy = System.getenv("HTTPS_PROXY");
+        if (proxy != null) {
+            String[] px = proxy.replaceAll("https?://","").replace("/","").split(":");
+            il.pini.home.Socket.dialer = (host, port) -> { java.net.Socket s = new java.net.Socket(px[0], Integer.parseInt(px[1])); s.getOutputStream().write(("CONNECT "+host+":"+port+" HTTP/1.1\r\nHost: "+host+"\r\n\r\n").getBytes()); String h=""; while(!h.endsWith("\r\n\r\n")) h+=(char)s.getInputStream().read(); if(!h.contains(" 200")) throw new java.io.IOException(h); return s; };
+        }
         Map<String,String> kept = new ConcurrentHashMap<>();
         Cloud cloud = new Cloud(a.length > 0 ? a[0] : "http://127.0.0.1:5720", new Cloud.Store(){ public String get(String k){return kept.get(k);} public void put(String k,String v){kept.put(k,v);} });
         String[] state = {null}; int[] events = {0}; List<String> presses = Collections.synchronizedList(new ArrayList<>());
