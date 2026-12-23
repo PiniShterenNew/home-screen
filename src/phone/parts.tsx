@@ -52,7 +52,7 @@ export function Sheet({ title, onClose, onSave, children }: { title: string; onC
       <div className="sheet-body" style={dy ? { transform: `translateY(${dy}px)`, transition: "none" } : undefined}>
         <div className="grab" onPointerDown={(e) => { from.current = e.clientY; e.currentTarget.setPointerCapture(e.pointerId); }}
           onPointerMove={(e) => from.current !== null && setDy(Math.max(0, e.clientY - from.current))} onPointerUp={end} onPointerCancel={end} />
-        <header><h1>{title}</h1><button type="button" className="pill accent" onClick={() => { onSave?.(); close(); }}>{onSave ? "שמירה" : "סגירה"}</button></header>
+        <header><h1>{title}</h1><button type="button" className={"pill" + (onSave ? " accent" : "")} onClick={() => { onSave?.(); close(); }}>{onSave ? "שמירה" : "סגירה"}</button></header>
         {children}
       </div>
     </dialog>

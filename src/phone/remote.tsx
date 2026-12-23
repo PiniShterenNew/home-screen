@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { settingsOf, sortApps, type Playing } from "../shared/model";
 import { Icon, type IconName } from "./icons";
 import { smoothly, tap } from "./motion";
@@ -21,13 +21,13 @@ const KINDS: Record<string, Kind> = {
 };
 
 /** Presses once on touch, then again and again while held. */
-function Repeat({ code, label, icon, side, onLean }: { code: number; label: string; icon: IconName; side: string; onLean: (side: string) => void }) {
-  const timer = useRef(0), stop = () => { clearTimeout(timer.current); onLean(""); };
+function Repeat({ code, label, icon, side }: { code: number; label: string; icon: IconName; side: string }) {
+  const timer = useRef(0), stop = () => clearTimeout(timer.current);
   useEffect(() => () => clearTimeout(timer.current), []);
   const again = () => { key(code); timer.current = window.setTimeout(again, 130); };
   return (
     <button type="button" className={side} aria-label={label} onContextMenu={(e) => e.preventDefault()}
-      onPointerDown={() => { tap(); key(code); stop(); onLean(side); timer.current = window.setTimeout(again, 380); }} onPointerUp={stop} onPointerCancel={stop} onPointerLeave={stop}
+      onPointerDown={() => { tap(); key(code); stop(); timer.current = window.setTimeout(again, 380); }} onPointerUp={stop} onPointerCancel={stop} onPointerLeave={stop}
       onClick={(e) => { if (!e.detail) key(code); }}><Icon name={icon} size={30} /></button>
   );
 }
@@ -91,9 +91,9 @@ function Seek({ playing, seen }: { playing: Playing; seen: number }) {
   const at = held ?? Math.min(length, playing.at! + (playing.on ? Math.max(0, now() - seen) : 0));
   const send = () => { if (held !== null) { press("seek", Math.round(held)); clear.current = window.setTimeout(() => setHeld(null), 3000); } };
   return (
-    <div className="seek" dir="ltr"><span>{time(at)}</span>
+    <div className="seek" dir="ltr">
       <input type="range" aria-label="מיקום" aria-valuetext={time(at)} min={0} max={length} step={1000} value={at} disabled={!playing.can.includes("seek")} style={{ "--at": `${(at / length) * 100}%` } as object} onChange={(e) => setHeld(+e.target.value)} onPointerUp={send} onKeyUp={send} />
-      <span>{time(length)}</span></div>
+      <p><span>{time(at)}</span><span>{time(length)}</span></p></div>
   );
 }
 export function Art({ data, playing }: { data: Data; playing: Playing }) {
@@ -105,7 +105,7 @@ function NowPlaying({ data, playing }: { data: Data; playing: Playing }) {
   const button = (icon: IconName, label: string, action: string, value?: number) => <button type="button" aria-label={label} onClick={() => act(action, value)}><Icon name={icon} size={26} /></button>;
   return (
     <section className="now" aria-label="מתנגן עכשיו">
-      <div key={playing.title}><Art data={data} playing={playing} /><p dir="auto">{playing.title ?? app?.label}<small>{playing.by ?? (playing.title ? app?.label : "")}</small></p></div>
+      <p dir="auto">{playing.title ?? app?.label}<small>{playing.by ?? (playing.title ? app?.label : "")}</small></p>
       {!!playing.length && playing.at !== undefined && <Seek playing={playing} seen={data.tv.seen ?? 0} />}
       <div className="transport" dir="ltr">
         {playing.can.includes("previous") && button("previous", "הקודם", "previous")}
@@ -151,7 +151,7 @@ const Notice = ({ title, children }: { title: string; children: ReactNode }) => 
 export function Remote({ data }: { data: Data }) {
   const on = isOn(data) && data.connected, ready = data.tv.remote === "ready", id = data.tv.app ?? "";
   const s = settingsOf(data.state), apps = sortApps(data.tv.apps ?? [], s).filter((a) => !s.appsHidden.includes(a.id)), current = data.tv.apps?.find((a) => a.id === id);
-  const [typing, setTyping] = useState(false), [lean, setLean] = useState(""), kind = KINDS[id];
+  const [typing, setTyping] = useState(false), kind = KINDS[id];
   // the box keeps its line for keys open only while a phone shows the remote
   useEffect(() => {
     if (!on) return;
@@ -165,12 +165,12 @@ export function Remote({ data }: { data: Data }) {
   if (!on) return <Notice title={data.connected ? "הטלוויזיה כבויה" : "אין חיבור לאינטרנט"}>{data.connected ? "מדליקים אותה בשלט הרגיל, והשלט כאן יתעורר לבד." : "השלט יעבוד כשהחיבור יחזור."}</Notice>;
   return (
     <>
-      <div className="strip">{apps.map((a, i) => <button type="button" key={a.id} style={{ "--i": i } as CSSProperties} aria-label={`פתיחת ${a.label}`} aria-current={a.id === id || undefined} onClick={() => act("open", a.id)}><Tile app={a} /></button>)}</div>
+      <div className="strip">{apps.map((a) => <button type="button" key={a.id} aria-label={`פתיחת ${a.label}`} aria-current={a.id === id || undefined} onClick={() => act("open", a.id)}><Tile app={a} /></button>)}</div>
       {!ready && data.tv.remote && <Permission data={data} />}
-      <div className="pad">
-        <div className="dpad" dir="ltr" inert={!ready} data-lean={lean}>
-          <Repeat onLean={setLean} side="u" code={KEY.up} label="למעלה" icon="up" /><Repeat onLean={setLean} side="r" code={KEY.right} label="ימינה" icon="right" />
-          <Repeat onLean={setLean} side="d" code={KEY.down} label="למטה" icon="down" /><Repeat onLean={setLean} side="l" code={KEY.left} label="שמאלה" icon="left" /><Ok />
+      <div className="pad" dir="ltr">
+        <div className="dpad" inert={!ready}>
+          <Repeat side="u" code={KEY.up} label="למעלה" icon="up" /><Repeat side="r" code={KEY.right} label="ימינה" icon="right" />
+          <Repeat side="d" code={KEY.down} label="למטה" icon="down" /><Repeat side="l" code={KEY.left} label="שמאלה" icon="left" /><Ok />
         </div>
         <Volume data={data} />
       </div>

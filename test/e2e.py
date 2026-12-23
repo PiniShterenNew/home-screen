@@ -47,7 +47,7 @@ with sync_playwright() as p:
     ph.fill('.compose textarea','חוזר ב־19:00, יש מרק במקרר');t=time.time();ph.click('[aria-label="הצגה על המסך"]');[(ph.wait_for_timeout(110),ph.screenshot(path=S+f'fly{i}.png')) for i in range(4)]
     tv.wait_for_selector('.note',timeout=5000);ok('חוזר' in tv.inner_text('.note'),f'note reached tv in {time.time()-t:.2f}s')
     for n in('לאסוף את החבילה מהדואר','<b>בדיקה</b> & "מרכאות"'):ph.fill('.compose textarea',n);ph.click('[aria-label="הצגה על המסך"]');ph.wait_for_timeout(700)
-    ph.locator('.note',has_text='חוזר').click();ph.locator('.actions.open').get_by_text('הצמדה למעלה').click();ph.wait_for_timeout(600);ok('חוזר' in ph.locator('.note').first.inner_text(),'pinned note first')
+    ph.locator('.note',has_text='חוזר').click();ph.locator('.actions.open').get_by_text('הצמדה').click();ph.wait_for_timeout(600);ok('חוזר' in ph.locator('.note').first.inner_text(),'pinned note first')
     ph.locator('.note',has_text='בדיקה').click();ph.screenshot(path=S+'ph-note-open.png');ph.locator('.actions.open').get_by_text('מחיקה').click();ph.wait_for_timeout(1500);ok(ph.locator('.note',has_text='בדיקה').count()==0,'delete');ph.locator('.toast button').click();ph.wait_for_timeout(1200);ok(ph.locator('.note',has_text='בדיקה').count()==1,'undo restores')
     ph.locator('.note',has_text='בדיקה').click();ph.wait_for_timeout(400);ph.locator('.actions.open').get_by_text('מחיקה').click();ph.wait_for_timeout(5600);ph.screenshot(path=S+'ph-home.png')
     # remote
