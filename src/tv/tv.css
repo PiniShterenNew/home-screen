@@ -1,86 +1,78 @@
-:root { --soft: #d5dee8; --muted: #b4c4d3; --sun: #ffb84d; --rain: #7cc7f2; }
+:root { --soft: #d5dee8; --muted: #b9c8d6; --sun: #ffb84d; --ink: #0b1726; color-scheme: dark; }
 * { box-sizing: border-box; margin: 0; }
 html, body { height: 100%; overflow: hidden; background: #060c18; }
 body { color: #fff; font-family: "Heebo Variable", Heebo, sans-serif; }
 [hidden] { display: none !important; }
+.clear, .clear body { background: none; } .clear .bg { display: none; }
 #stage { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; transform-origin: 0 0; overflow: hidden; }
-.bg { position: absolute; inset: 0; background: center / cover; opacity: 0; transition: opacity 1.6s ease; }
+.bg { position: absolute; inset: 0; opacity: 0; transition: opacity 1.6s ease; }
 .bg.on { opacity: 1; }
-#shade { position: absolute; inset: 0; background: linear-gradient(270deg, rgba(6,12,24,.62), rgba(6,12,24,.1) 60%, rgba(6,12,24,.34)); }
-.photos #shade { background: linear-gradient(270deg, rgba(6,12,24,.78), rgba(6,12,24,.55) 38%, rgba(6,12,24,.16) 68%, rgba(6,12,24,.36)); }
-.photos #lead { text-shadow: 0 2px 18px rgba(6,12,24,.55); }
+/* dark only where words lie, so the middle of a picture stays as it is */
+#shade { position: absolute; inset: 0; background: radial-gradient(1100px 560px at 100% 0, rgba(6,12,24,.6), rgba(6,12,24,0)), linear-gradient(0deg, rgba(6,12,24,.82), rgba(6,12,24,.5) 26%, rgba(6,12,24,0) 58%); }
 #home { position: absolute; inset: 0; transition: transform 2s ease; }
 
-#lead { position: absolute; top: 72px; right: 96px; width: 960px; }
-#clock { display: block; font-size: 218px; line-height: .86; font-weight: 500; letter-spacing: -9px; text-align: right; font-variant-numeric: tabular-nums; }
-#date { font-size: 42px; margin-top: 34px; display: flex; gap: 36px; }
+#lead { position: absolute; top: 64px; right: 96px; }
+#clock { display: block; font-size: 172px; line-height: .8; font-weight: 500; letter-spacing: -7px; text-align: right; font-variant-numeric: tabular-nums; }
+#date { font-size: 40px; margin-top: 34px; display: flex; gap: 30px; }
 .soft { color: var(--soft); }
-#notes { margin-top: 76px; }
-#notes .top { text-align: right; font-size: 80px; line-height: 1.14; font-weight: 600; letter-spacing: -1.5px; max-width: 900px; text-wrap: balance; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; padding-bottom: 6px; }
-#notes .top.long { font-size: 58px; -webkit-line-clamp: 4; }
-#notes .when { font-size: 32px; margin-top: 16px; color: var(--soft); }
-#notes ul { list-style: none; padding: 0; margin-top: 26px; font-size: 36px; line-height: 1.4; }
-#notes li { text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-#cards { position: absolute; top: 72px; left: 96px; width: 700px; display: flex; flex-direction: column; gap: 22px; }
-.glass { border-radius: 40px; border: 1px solid rgba(255,255,255,.18); box-shadow: inset 0 1px 0 rgba(255,255,255,.3); background-color: rgba(16,30,48,.72); background-size: 1920px 1080px; background-repeat: no-repeat; }
-.card { padding: 26px 42px; font-size: 32px; }
-.card h2 { font-size: 28px; font-weight: 500; color: var(--muted); margin-bottom: 14px; }
-.now { display: flex; align-items: center; gap: 24px; }
-.now b { font-size: 100px; line-height: 1; font-weight: 500; letter-spacing: -4px; }
-.now p { margin-inline-start: auto; text-align: left; line-height: 1.35; }
+#cards { position: absolute; right: 96px; left: 96px; bottom: 214px; height: 272px; display: flex; gap: 24px; }
+.card { flex: 0 0 530px; border-radius: 36px; padding: 28px 38px; font-size: 32px; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; }
+.card h2 { font-size: 30px; font-weight: 500; color: var(--muted); }
+.glass { border: 1px solid rgba(255,255,255,.18); box-shadow: inset 0 1px 0 rgba(255,255,255,.3); background-color: rgba(16,30,48,.72); background-size: 1920px 1080px; background-repeat: no-repeat; }
+/* the one thing on the screen that a person wrote */
+.note { flex: 1 1 0; max-width: 620px; background: var(--sun); color: var(--ink); }
+.note p { text-align: right; font-size: 66px; line-height: 1.08; font-weight: 700; letter-spacing: -1.5px; text-wrap: balance; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; padding-bottom: 4px; }
+.note p.medium { font-size: 47px; -webkit-line-clamp: 3; letter-spacing: -1px; } .note p.long { font-size: 33px; line-height: 1.2; -webkit-line-clamp: 4; letter-spacing: 0; font-weight: 600; }
+.note footer { display: flex; gap: 14px; font-size: 28px; align-items: baseline; white-space: nowrap; }
+.note footer em { font-style: normal; overflow: hidden; text-overflow: ellipsis; margin-inline-start: 14px; padding-inline-start: 28px; border-inline-start: 2px solid rgba(11,23,38,.35); }
+.weather { flex-basis: 530px; }
+.now { display: flex; align-items: center; gap: 20px; }
+.now b { font-size: 88px; line-height: .95; font-weight: 500; letter-spacing: -3px; }
+.now p { margin-inline-start: auto; text-align: left; line-height: 1.3; }
 .now p span, .hours span { color: var(--muted); }
-.hours { display: flex; justify-content: space-between; margin-top: 26px; }
-.hours div { display: flex; flex-direction: column; align-items: center; gap: 10px; font-size: 26px; }
-.hours b { font-size: 32px; font-weight: 600; }
-.hours b span { color: #fff; }
-.days { list-style: none; padding: 0; margin-top: 24px; display: grid; gap: 10px; }
-.days li { display: flex; align-items: center; gap: 22px; }
-.days .name { width: 118px; }
-.days .t { width: 62px; text-align: center; font-weight: 600; }
-.days .t.lo { color: var(--muted); font-weight: 400; }
+.hours { display: flex; justify-content: space-between; }
+.hours div { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 25px; line-height: 1.2; }
+.hours b { font-size: 31px; font-weight: 600; } .hours b span { color: #fff; }
+.days { list-style: none; padding: 0; height: 100%; display: flex; flex-direction: column; justify-content: space-between; }
+.days li { display: flex; align-items: center; gap: 18px; }
+.days .name { width: 104px; }
+.days .t { width: 56px; text-align: center; font-weight: 600; } .days .t.lo { color: var(--muted); font-weight: 400; }
 .days i { position: relative; flex: 1; height: 10px; border-radius: 5px; background: rgba(255,255,255,.2); }
 .days i b { position: absolute; top: 0; bottom: 0; border-radius: 5px; background: var(--sun); }
-.line { font-size: 32px; padding: 18px 42px; border-radius: 32px; display: flex; align-items: center; gap: 24px; min-height: 98px; }
-.line b { font-size: 60px; line-height: 1; font-weight: 600; }
-.rows { list-style: none; padding: 0; display: grid; gap: 10px; }
-.rows li { display: flex; gap: 24px; line-height: 1.25; }
-.rows .when { color: var(--muted); flex: none; min-width: 150px; }
-.rows .what { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.rows .value { margin-right: auto; font-weight: 600; }
+.count { justify-content: center; gap: 14px; font-size: 40px; font-weight: 500; } .count b { font-size: 132px; line-height: .85; font-weight: 600; letter-spacing: -4px; }
+.rows { list-style: none; padding: 0; flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; }
+.rows li { display: flex; gap: 22px; line-height: 1.22; align-items: baseline; }
+.rows .when { color: var(--muted); flex: none; min-width: 136px; }
+.rows .what { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; } .rows .when + .what { -webkit-line-clamp: 1; }
+.rows .value { margin-right: auto; font-weight: 600; } .rows .big { font-size: 60px; font-weight: 500; line-height: 1; }
 .rows .up { color: #8fe3b0; } .rows .down { color: #ffab9e; }
-.rows .move { min-width: 110px; text-align: left; }
+.rows .move { min-width: 104px; text-align: left; }
 .w { flex: none; }
 
-#apps { position: absolute; right: 96px; left: 96px; bottom: 54px; border-radius: 44px; padding: 30px 40px; overflow: hidden; }
-#apps div { position: relative; display: flex; gap: 26px; will-change: transform; transition: transform .18s ease-out; }
-#apps i { position: absolute; left: 0; top: -10px; width: 230px; height: 138px; border: 5px solid #fff; border-radius: 32px; will-change: transform; transition: transform .18s ease-out; display: none; }
+#apps { position: absolute; right: 0; left: 0; bottom: 58px; padding: 0 96px; }
+#apps div { position: relative; display: flex; gap: 24px; will-change: transform; transition: transform .18s ease-out; }
+#apps i { position: absolute; left: 0; top: -10px; width: 220px; height: 132px; border: 5px solid #fff; border-radius: 30px; will-change: transform; transition: transform .18s ease-out; display: none; }
 #apps:focus-within i { display: block; }
 #apps:empty { display: none; }
-#apps button { flex: 0 0 210px; height: 118px; padding: 0; border: 0; border-radius: 24px; background: #24394c; color: #fff; font: 600 28px "Heebo Variable", sans-serif; display: flex; align-items: center; justify-content: center; outline: 0; }
-#apps img { width: 100%; height: 100%; object-fit: cover; border-radius: 24px; }
+#apps button { flex: 0 0 200px; height: 112px; padding: 0; border: 0; border-radius: 22px; background: #24394c; color: #fff; font: 600 28px "Heebo Variable", sans-serif; display: flex; align-items: center; justify-content: center; outline: 0; }
+#apps img { width: 100%; height: 100%; object-fit: cover; border-radius: 22px; }
 #apps button.icon { gap: 14px; padding: 0 16px; }
-#apps button.icon img { width: 60px; height: 60px; border-radius: 14px; }
+#apps button.icon img { width: 58px; height: 58px; border-radius: 14px; }
 #apps button.icon span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 #small-weather { position: absolute; left: 96px; bottom: 88px; display: none; align-items: center; gap: 20px; font-size: 46px; color: #dce4ee; }
-.rest #cards, .rest #apps, .rest #notes { display: none; }
+.rest #cards, .rest #apps { display: none; }
 .rest #lead { top: auto; bottom: 88px; }
 .rest #clock { font-size: 250px; letter-spacing: -11px; }
 .rest #date { font-size: 46px; }
 .rest #small-weather { display: flex; }
-.rest #shade { background: rgba(4,8,16,.45); }
+.rest #shade { background: linear-gradient(0deg, rgba(4,8,16,.8), rgba(4,8,16,.3) 60%); }
 
-#note, #pair { position: absolute; inset: 0; background: rgba(6,12,24,.62); background-size: 1920px 1080px; }
-#note time { position: absolute; top: 72px; right: 96px; font-size: 64px; font-weight: 500; letter-spacing: -2px; }
-#note div { position: absolute; right: 96px; left: 220px; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; gap: 44px; }
-#note div p { text-align: right; font-size: 168px; line-height: 1.08; font-weight: 600; letter-spacing: -4px; text-wrap: balance; overflow-wrap: anywhere; }
-#note div p.long { font-size: 100px; letter-spacing: -2px; } #note div p.longer { font-size: 66px; letter-spacing: 0; line-height: 1.25; }
-#note div span { font-size: 44px; color: var(--soft); }
-#note i { position: absolute; right: 96px; bottom: 84px; width: 520px; height: 8px; border-radius: 4px; background: rgba(255,255,255,.22); overflow: hidden; }
-#note i b { display: block; height: 100%; background: var(--sun); transform-origin: right; animation: drain 12s linear forwards; }
-@keyframes drain { to { transform: scaleX(0); } }
-#pair { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 56px; }
-#pair h1 { font-size: 72px; font-weight: 600; }
-#pair strong { font-size: 260px; line-height: 1; font-weight: 600; letter-spacing: 14px; }
-#pair p { font-size: 38px; color: var(--soft); }
+#pair { position: absolute; inset: 0; padding: 0 180px; background: rgba(6,12,24,.62); background-size: 1920px 1080px; display: flex; flex-direction: row-reverse; align-items: center; justify-content: space-between; }
+#qr { width: 600px; height: 600px; flex: none; padding: 34px; border-radius: 56px; background: #fff; } #qr svg { display: block; width: 100%; height: 100%; }
+#pair > div + div { width: 800px; }
+#pair h1 { font-size: 92px; line-height: 1.05; font-weight: 600; letter-spacing: -2px; }
+#pair p { font-size: 42px; line-height: 1.4; color: var(--soft); margin-top: 28px; }
+#pair strong { display: block; text-align: right; font-size: 150px; line-height: 1; font-weight: 600; letter-spacing: 6px; margin-top: 56px; }
+#pair small { display: block; font-size: 34px; color: var(--muted); margin-top: 28px; }

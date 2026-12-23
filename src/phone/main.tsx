@@ -6,12 +6,17 @@ import { sceneUrl } from "../shared/scene";
 import { Icon, type IconName } from "./icons";
 import "./phone.css";
 import { DragList, Preview, Round, Sheet, tap, Tile } from "./parts";
+import { FitSheet } from "./fit";
+import { Art, Remote, togglePower } from "./remote";
+import { Scan } from "./scan";
 import { Choices, SettingsSheet, WidgetSheet } from "./sheets";
-import { addNote, addPhoto, command, isOn, join, now, pinNote, removeNote, removePhoto, restoreNote, saveSettings, start, useStore, type Data } from "./store";
+import { addNote, addPhoto, isOn, join, myName, now, pinNote, press, removeNote, removePhoto, restoreNote, saveSettings, start, useStore, type Data } from "./store";
 
 /* ---------- pairing ---------- */
 function Pair() {
-  const [code, setCode] = useState(""), [wrong, setWrong] = useState(false), [busy, setBusy] = useState(false), [help, setHelp] = useState(false);
+  const [code, setCode] = useState(""), [wrong, setWrong] = useState(false), [busy, setBusy] = useState(false), [help, setHelp] = useState(false), [scan, setScan] = useState(false);
+  // on an iPhone the browser and the app on the home screen do not share a pairing
+  const inBrowser = /iPhone|iPad/.test(navigator.userAgent) && !matchMedia("(display-mode: standalone)").matches;
   const type = async (value: string) => {
     const digits = value.replace(/\D/g, "").slice(0, 6);
     setCode(digits);
@@ -27,7 +32,9 @@ function Pair() {
       <img src={sceneUrl("dusk")} alt="" />
       <div>
         <h1>מחברים את הטלפון למסך</h1>
-        <p>על הטלוויזיה מופיע קוד בן שש ספרות. מקלידים אותו פעם אחת.</p>
+        <p>{inBrowser ? "קודם מוסיפים את האפליקציה למסך הבית: כפתור השיתוף, ואז \"הוספה למסך הבית\". פותחים אותה משם וסורקים." : "על הטלוויזיה מופיע ריבוע לסריקה. סורקים פעם אחת וזהו."}</p>
+        <button type="button" className="pill accent big" disabled={busy} onClick={() => setScan(true)}><Icon name="scan" size={24} />סריקת הקוד מהטלוויזיה</button>
+        <p className="or">או מקלידים את שש הספרות שלידו</p>
         <label className="code" dir="ltr">
           <input aria-label="קוד מהטלוויזיה" inputMode="numeric" autoComplete="one-time-code" value={code} disabled={busy} onChange={(e) => type(e.target.value)} />
           {Array.from({ length: 6 }, (_, i) => <span key={i} className={i === code.length && !busy ? "next" : ""}>{code[i]}</span>)}
@@ -35,7 +42,8 @@ function Pair() {
         <p role="status" className="wrong">{wrong ? "הקוד לא נכון, או שכבר התחלף. מקלידים את מה שמופיע עכשיו." : busy ? "מתחברים" : ""}</p>
         <button type="button" className="link" onClick={() => setHelp(true)}>אין קוד על המסך</button>
       </div>
-      {help && <Sheet title="איך מציגים קוד" onClose={() => setHelp(false)}><p>בשלט של הטלוויזיה לוחצים על כפתור הבית. בסוף שורת האפליקציות יש "חיבור טלפון". לוחצים עליו והקוד מופיע.</p></Sheet>}
+      {scan && <Scan onClose={() => setScan(false)} onCode={(c) => { setScan(false); type(c); }} />}
+      {help && <Sheet title="איך מציגים קוד" onClose={() => setHelp(false)}><p>בשלט של הטלוויזיה לוחצים על כפתור הבית. בסוף שורת האפליקציות יש "חיבור טלפון". לוחצים עליו, והריבוע מופיע יחד עם הקוד.</p></Sheet>}
     </main>
   );
 }
@@ -53,9 +61,10 @@ const UNTIL: Record<string, [string, () => number | null]> = {
   evening: ["עד הערב", () => (new Date().getHours() < 20 ? clockAt(20) : clockAt(20, 1))],
   tomorrow: ["עד מחר בבוקר", () => clockAt(9, 1)],
 };
-function Home({ data }: { data: Data }) {
+function Home({ data, onRemote }: { data: Data; onRemote: () => void }) {
   const [text, setText] = useState(""), [until, setUntil] = useState("always"), [choose, setChoose] = useState(false);
   const [open, setOpen] = useState<string | null>(null), [undo, setUndo] = useState<{ id: string; note: Note } | null>(null), timer = useRef(0);
+  const playing = isOn(data) && data.connected ? data.tv.playing : null;
   const notes = liveNotes(data.state, now()), area = useRef<HTMLTextAreaElement>(null);
   const send = () => { if (!text.trim()) return; addNote(text.trim(), UNTIL[until][1]()); setText(""); setUntil("always"); tap(); };
   const erase = (id: string, note: Note) => { removeNote(id); setOpen(null); setUndo({ id, note }); clearTimeout(timer.current); timer.current = window.setTimeout(() => setUndo(null), 5000); };
@@ -63,61 +72,26 @@ function Home({ data }: { data: Data }) {
   return (
     <>
       <Preview data={data} />
+      {data.tv.note && isOn(data) && <div className="bar"><p>הפתק מוצג עכשיו על כל המסך</p><button type="button" className="pill" onClick={() => press("dismiss")}>סגירה</button></div>}
+      {playing && !data.tv.note && <div className="bar"><button type="button" className="bar-main" onClick={onRemote}><Art data={data} playing={playing} /><p dir="auto">{playing.title ?? "מתנגן עכשיו"}<small>{playing.by}</small></p></button><Round icon={playing.on ? "pause" : "playing"} label={playing.on ? "השהיה" : "ניגון"} onClick={() => { tap(); press("playPause"); }} /></div>}
       <form className="compose" onSubmit={(e) => { e.preventDefault(); send(); }}>
         <textarea ref={area} rows={2} maxLength={300} aria-label="פתק למסך" placeholder="לכתוב למסך" value={text} onChange={(e) => setText(e.target.value)} />
         <div><button type="button" className="pill" onClick={() => setChoose(true)}><Icon name="clock" size={18} />{UNTIL[until][0]}</button><span className="grow" /><Round icon="send" label="הצגה על המסך" accent disabled={!text.trim()} onClick={send} /></div>
       </form>
-      <ul className="notes">
+      <ul className={"notes" + (notes.length && !Object.keys(data.waiting).length ? " has" : "")}>
         {Object.entries(data.waiting).map(([id, n]) => <li key={id}><div className="note waiting"><Icon name="clock" size={22} /><span dir="auto">{n.text}<small>{data.connected ? "נשלח" : "מחכה לחיבור"}</small></span></div></li>)}
         {notes.filter((n) => !data.waiting[n.id]).map(({ id, ...n }) => (
           <li key={id}>
             <button type="button" className="note" aria-expanded={open === id} onClick={() => setOpen(open === id ? null : id)}>
-              {n.pinned && <Icon name="pin" size={22} />}<span dir="auto">{n.text}</span><time>{whenText(n.at)}</time>
+              {n.pinned && <Icon name="pin" size={22} />}<span dir="auto">{n.text}{id === notes[0].id && <small>{[n.by && n.by !== myName() ? n.by : "", id === data.tv.shown ? "הוצג על הטלוויזיה" : "מופיע במסך הבית"].filter(Boolean).join(", ")}</small>}</span><time>{whenText(n.at)}</time>
             </button>
             {open === id && <div className="actions"><button type="button" className="pill" onClick={() => { pinNote(id, !n.pinned); setOpen(null); }}><Icon name="pin" size={18} />{n.pinned ? "ביטול הצמדה" : "הצמדה למעלה"}</button><button type="button" className="pill" onClick={() => erase(id, n)}><Icon name="close" size={18} />מחיקה</button></div>}
           </li>
         ))}
-        {!notes.length && !Object.keys(data.waiting).length && <li className="empty">כאן יופיעו הפתקים שכתבת. הפתק האחרון מוצג בגדול על הטלוויזיה.</li>}
+        {!notes.length && !Object.keys(data.waiting).length && <li className="empty">כאן יופיעו הפתקים שכתבת. כל פתק חדש עולה על הטלוויזיה לכמה שניות, מעל כל מה שפועל, והסרט או השיר מחכים.</li>}
       </ul>
       {undo && <div className="toast" role="status">הפתק נמחק<button type="button" onClick={() => { restoreNote(undo.id, undo.note); setUndo(null); }}>ביטול</button></div>}
       {choose && <Sheet title="כמה זמן להציג" onClose={() => setChoose(false)}><Choices label="משך" options={Object.entries(UNTIL).map(([k, v]) => [k, v[0]])} chosen={[until]} onPick={(k) => { setUntil(k); setChoose(false); }} /></Sheet>}
-    </>
-  );
-}
-
-/* ---------- remote ---------- */
-function Remote({ data }: { data: Data }) {
-  const on = isOn(data) && data.connected, apps = sortApps(data.tv.apps ?? [], settingsOf(data.state)), current = apps.find((a) => a.id === data.tv.app);
-  const [volume, setVolume] = useState<number | null>(null), bar = useRef<HTMLDivElement>(null), sent = useRef(0), clear = useRef(0);
-  const shown = volume ?? data.tv.volume ?? 0;
-  useEffect(() => { if (volume !== null && data.tv.volume === volume) setVolume(null); }, [data.tv.volume]);
-  const press = (action: string, value?: string | number) => { tap(); command(action, value); };
-  const set = (v: number, final: boolean) => {
-    const next = Math.round(Math.max(0, Math.min(100, v)));
-    setVolume(next);
-    if (final || Date.now() - sent.current > 180) { sent.current = Date.now(); command("volume", next); }
-    clearTimeout(clear.current);
-    if (final) clear.current = window.setTimeout(() => setVolume(null), 4000);
-  };
-  const fromY = (y: number) => { const r = bar.current!.getBoundingClientRect(); return ((r.bottom - y) / r.height) * 100; };
-  return (
-    <>
-      <div className="playing" role="status">{current && on ? <><Tile app={current} /><p>{current.label}<small>פתוח עכשיו בטלוויזיה</small></p></> : <p>{on ? "מסך הבית" : data.connected ? "הטלוויזיה כבויה" : "אין חיבור לאינטרנט"}<small>{on ? "פתוח עכשיו בטלוויזיה" : data.connected ? "מדליקים אותה בשלט הרגיל, והכפתורים כאן יתעוררו" : "השלט יעבוד כשהחיבור יחזור"}</small></p>}</div>
-      <div className="pad" inert={!on}>
-        <div className="keys">
-          <button type="button" className="play" onClick={() => press("playPause")}><span><Icon name="play" size={44} /></span>ניגון והשהיה</button>
-          <button type="button" disabled={!data.tv.back} onClick={() => press("back")}><Icon name="back" size={28} />חזרה</button>
-          <button type="button" onClick={() => press("home")}><Icon name="home" size={28} />מסך הבית</button>
-        </div>
-        <div className="volume" ref={bar} role="slider" tabIndex={0} aria-label="עוצמת קול" aria-orientation="vertical" aria-valuemin={0} aria-valuemax={100} aria-valuenow={shown}
-          onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); tap(); set(fromY(e.clientY), false); }}
-          onPointerMove={(e) => e.currentTarget.hasPointerCapture(e.pointerId) && set(fromY(e.clientY), false)}
-          onPointerUp={(e) => set(fromY(e.clientY), true)}
-          onKeyDown={(e) => { const d = { ArrowUp: 5, ArrowDown: -5 }[e.key]; if (d) { e.preventDefault(); set(shown + d, true); } }}>
-          <i style={{ transform: `scaleY(${shown / 100})` }} /><b className={shown > 86 ? "dark" : ""}>{shown}</b><span className={shown > 14 ? "dark" : ""}><Icon name={shown ? "vol" : "mute"} size={32} /></span>
-        </div>
-      </div>
-      <div className="apps" inert={!on}>{apps.map((a) => <button type="button" key={a.id} aria-label={`פתיחת ${a.label}`} onClick={() => press("open", a.id)}><Tile app={a} /></button>)}</div>
     </>
   );
 }
@@ -145,16 +119,16 @@ function Widgets({ data }: { data: Data }) {
           </div>
         );
       })}</div>
-      <p className="soft">מזג האוויר קבוע. אם בחרת עוד כמה, הם מתחלפים מתחתיו פעם בדקה.</p>
+      <p className="soft">מזג האוויר קבוע. לידו מתחלפים פעם בדקה התחזית והשאר.</p>
       {edit && <WidgetSheet id={edit} onClose={() => setEdit(null)} />}
     </>
   );
 }
 function Background({ data }: { data: Data }) {
-  const s = settingsOf(data.state), ids = Object.keys(data.state.photos ?? {}), [busy, setBusy] = useState(false), [failed, setFailed] = useState(false);
+  const s = settingsOf(data.state), ids = Object.keys(data.state.photos ?? {}), [busy, setBusy] = useState(false), [failed, setFailed] = useState(false), [fit, setFit] = useState("");
   const add = async (files: FileList | null) => {
     setBusy(true); setFailed(false);
-    try { for (const f of files ?? []) await addPhoto(f); if (files?.length) await saveSettings({ background: "photos" }); } catch { setFailed(true); }
+    try { let id = ""; for (const f of files ?? []) id = await addPhoto(f); if (id) await saveSettings({ background: "photos" }); if (files?.length === 1) setFit(id); } catch { setFailed(true); }
     setBusy(false);
   };
   return (
@@ -164,9 +138,10 @@ function Background({ data }: { data: Data }) {
         <button type="button" aria-pressed={s.background === "photos"} disabled={!ids.length} onClick={() => saveSettings({ background: "photos" })}>{data.photos[ids[0]] ? <img src={data.photos[ids[0]]} alt="" /> : <span className="blank"><Icon name="photo" size={30} /></span>}התמונות שלי</button>
       </div>
       <div className="photos">
-        {ids.map((id) => <div key={id}>{data.photos[id] && <img src={data.photos[id]} alt="" />}<button type="button" aria-label="הסרת התמונה" onClick={() => confirm("להסיר את התמונה מהמסך?") && removePhoto(id)}><i><Icon name="close" size={16} /></i></button></div>)}
+        {ids.map((id) => <div key={id}>{data.photos[id] && <button type="button" className="photo" aria-label="התאמת התמונה למסך" onClick={() => setFit(id)}><img src={data.photos[id]} alt="" /><span><Icon name="crop" size={15} />התאמה</span></button>}<button type="button" className="remove" aria-label="הסרת התמונה" onClick={() => confirm("להסיר את התמונה מהמסך?") && removePhoto(id)}><i><Icon name="close" size={16} /></i></button></div>)}
         <label className={busy ? "busy" : ""}><input type="file" accept="image/*" multiple disabled={busy} onChange={(e) => { add(e.target.files); }} /><Icon name="plus" />{busy ? "מעלים" : "הוספת תמונות"}</label>
       </div>
+      {fit && data.photos[fit] && <FitSheet data={data} id={fit} onClose={() => setFit("")} />}
       {failed && <p role="alert" className="wrong">אחת התמונות לא עלתה. אפשר לנסות שוב, או לבחור תמונה אחרת.</p>}
       {ids.length > 1 && <><h2>החלפת תמונה</h2><Choices label="קצב" options={[[60, "כל דקה"], [600, "10 דקות"], [3600, "שעה"]]} chosen={[s.photoSeconds]} onPick={(photoSeconds) => saveSettings({ photoSeconds })} /></>}
     </>
@@ -206,8 +181,8 @@ function App() {
   return (
     <>
       <main className="page" key={tab}>
-        <header><h1>{TABS[tab][2]}</h1><Round icon="gear" label="הגדרות" onClick={() => setSettingsOpen(true)} /></header>
-        {tab === "home" ? <Home data={data} /> : tab === "remote" ? <Remote data={data} /> : <Screen data={data} />}
+        <header><h1>{TABS[tab][2]}</h1><span className="grow" />{tab === "remote" && isOn(data) && data.tv.remote === "ready" && <Round icon="power" label="כיבוי הטלוויזיה" onClick={togglePower} />}<Round icon="gear" label="הגדרות" onClick={() => setSettingsOpen(true)} /></header>
+        {tab === "home" ? <Home data={data} onRemote={() => { setTab("remote"); scrollTo(0, 0); }} /> : tab === "remote" ? <Remote data={data} /> : <Screen data={data} />}
       </main>
       <nav className="tabs">{Object.entries(TABS).map(([k, [icon, name]]) => <button type="button" key={k} aria-current={tab === k ? "page" : undefined} onClick={() => { setTab(k as keyof typeof TABS); scrollTo(0, 0); }}><Icon name={icon} />{name}</button>)}</nav>
       {settingsOpen && <SettingsSheet onClose={() => setSettingsOpen(false)} />}

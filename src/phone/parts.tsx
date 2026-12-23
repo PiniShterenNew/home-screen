@@ -9,9 +9,9 @@ export function Round({ icon, label, onClick, accent, disabled }: { icon: IconNa
 }
 export function Tile({ app }: { app: TvApp }) { return app.image ? <img className="tile" src={app.image} alt="" /> : <span className="tile">{app.label}</span>; }
 
-/** The TV page itself, small, fed with what the TV is fed. */
-export function Preview({ data, state = data.state }: { data: Data; state?: HomeState }) {
-  const frame = useRef<HTMLIFrameElement>(null), on = isOn(data) && data.connected;
+/** The TV page itself, small, fed with what the TV is fed. Clear leaves out the picture behind it. */
+export function TvPage({ data, state = data.state, clear }: { data: Data; state?: HomeState; clear?: boolean }) {
+  const frame = useRef<HTMLIFrameElement>(null);
   const send = () => frame.current?.contentWindow?.postMessage({ home: state, apps: data.tv.apps, photos: data.photos }, location.origin);
   useEffect(() => {
     const ready = (e: MessageEvent) => { if (e.source === frame.current?.contentWindow) send(); };
@@ -19,9 +19,13 @@ export function Preview({ data, state = data.state }: { data: Data; state?: Home
     send();
     return () => removeEventListener("message", ready);
   }, [state, data.tv.apps, data.photos]);
+  return <iframe ref={frame} src={"/tv/?preview" + (clear ? "&clear" : "")} title="מה שמופיע על הטלוויזיה" tabIndex={-1} />;
+}
+export function Preview({ data, state }: { data: Data; state?: HomeState }) {
+  const on = isOn(data) && data.connected;
   return (
     <div className={"preview" + (on ? "" : " off")}>
-      <iframe ref={frame} src="/tv/?preview" title="מה שמופיע על הטלוויזיה" tabIndex={-1} />
+      <TvPage data={data} state={state} />
       {!on && <div className="off-text"><strong>{data.connected ? "הטלוויזיה כבויה" : "אין חיבור לאינטרנט"}</strong><span>{data.connected ? "מה שתכתוב יופיע כשתידלק" : "מה שתכתוב יישלח כשהחיבור יחזור"}</span></div>}
     </div>
   );

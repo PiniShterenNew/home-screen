@@ -2,7 +2,7 @@ import { useState } from "react";
 import { countdownText, CURRENCIES, NEWS, type Settings, type WidgetId } from "../shared/model";
 import { Icon } from "./icons";
 import { Round, Sheet } from "./parts";
-import { removeMember, saveSettings, settings, useStore } from "./store";
+import { myName, removeMember, saveSettings, setMyName, settings, useStore } from "./store";
 
 const DAYS = ["א", "ב", "ג", "ד", "ה", "ו", "ש"];
 const iso = (y: number, m: number, d: number) => `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
@@ -51,7 +51,7 @@ export function WidgetSheet({ id, onClose }: { id: WidgetId; onClose: () => void
     </Sheet>
   );
   if (id === "news") return (
-    <Sheet title="חדשות" onClose={onClose} onSave={save("news")}><p>שלוש הכותרות האחרונות מתוך:</p><Choices label="מקור" options={entries(NEWS)} chosen={[s.news]} onPick={(news) => patch({ news })} /></Sheet>
+    <Sheet title="חדשות" onClose={onClose} onSave={save("news")}><p>שתי הכותרות האחרונות מתוך:</p><Choices label="מקור" options={entries(NEWS)} chosen={[s.news]} onPick={(news) => patch({ news })} /></Sheet>
   );
   if (id === "markets") return (
     <Sheet title="שערים" onClose={onClose} onSave={save("currencies", "symbols")}>
@@ -68,6 +68,8 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
   const d = useStore(), s = settings();
   return (
     <Sheet title="הגדרות" onClose={onClose}>
+      <label className="field"><span>השם שלך</span><input defaultValue={myName()} maxLength={20} autoComplete="given-name" onChange={(e) => setMyName(e.target.value)} /></label>
+      <p className="soft">השם מופיע על הטלוויזיה ליד כל פתק ששלחת מהטלפון הזה.</p>
       <h2>מצב מנוחה בטלוויזיה</h2>
       <p className="soft">אחרי הזמן הזה בלי שלט נשארים רק השעון, התאריך והטמפרטורה.</p>
       <Choices label="זמן עד מנוחה" options={[[5, "5 דקות"], [15, "15 דקות"], [60, "שעה"], [0, "אף פעם"]]} chosen={[s.restMinutes]} onPick={(restMinutes) => saveSettings({ restMinutes })} />
@@ -76,7 +78,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
         <li key={uid}><Icon name="phone" /><span>{m.name}{uid === d.me && " (הטלפון הזה)"}<small>מחובר מ־{new Intl.DateTimeFormat("he-IL", { day: "numeric", month: "long" }).format(m.at)}</small></span>
           <Round icon="close" label={`ניתוק ${m.name}`} onClick={() => { if (confirm(uid === d.me ? "לנתק את הטלפון הזה? כדי לחזור תצטרך קוד חדש מהטלוויזיה." : `לנתק את ${m.name}?`)) removeMember(uid); }} /></li>
       ))}</ul>
-      <p className="soft">כדי לחבר טלפון נוסף בוחרים "חיבור טלפון" בסוף שורת האפליקציות בטלוויזיה.</p>
+      <p className="soft">כדי לחבר טלפון נוסף בוחרים "חיבור טלפון" בסוף שורת האפליקציות בטלוויזיה, וסורקים את הקוד שמופיע.</p>
     </Sheet>
   );
 }

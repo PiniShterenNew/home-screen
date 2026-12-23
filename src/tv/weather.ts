@@ -36,19 +36,22 @@ function icon(kind: Kind, size: number): string {
 const deg = (n: number) => `<span dir="ltr">${Math.round(n)}°</span>`;
 const dayName = new Intl.DateTimeFormat("he-IL", { weekday: "long", timeZone: "UTC" });
 
-export function weatherCard(w: Weather, compact: boolean): string {
+export function weatherCard(w: Weather): string {
   const c = w.current, [text, kind] = describe(c.weather_code, !!c.is_day);
   const from = w.hourly.time.indexOf(c.time.slice(0, 13) + ":00");
-  const hours = [0, 3, 6, 9, 12].map((h) => {
+  const hours = [3, 6, 9, 12, 15].map((h) => {
     const i = from + h;
-    return `<div><span>${h ? w.hourly.time[i].slice(11) : "עכשיו"}</span>${icon(describe(w.hourly.weather_code[i], !!w.hourly.is_day[i])[1], 50)}<b>${deg(h ? w.hourly.temperature_2m[i] : c.temperature_2m)}</b></div>`;
+    return `<div><span>${w.hourly.time[i].slice(11)}</span>${icon(describe(w.hourly.weather_code[i], !!w.hourly.is_day[i])[1], 44)}<b>${deg(w.hourly.temperature_2m[i])}</b></div>`;
   }).join("");
+  const wind = c.wind_speed_10m < 12 ? "רוח קלה" : c.wind_speed_10m < 30 ? "רוח מתונה" : "רוח חזקה";
+  return `<article class="card glass weather"><div class="now">${icon(kind, 84)}<b>${deg(c.temperature_2m)}</b><p>${text}<br><span>${wind}</span></p></div><div class="hours">${hours}</div></article>`;
+}
+/** The next four days, each a bar on one shared scale. */
+export function forecast(w: Weather): string {
   const d = w.daily, lows = d.temperature_2m_min.slice(1, 5), highs = d.temperature_2m_max.slice(1, 5);
   const min = Math.min(...lows), span = Math.max(1, Math.max(...highs) - min);
-  const days = compact ? "" : `<ul class="days">${lows.map((lo, i) =>
-    `<li><span class="name">${dayName.format(new Date(d.time[i + 1])).replace("יום ", "")}</span>${icon(describe(d.weather_code[i + 1])[1], 42)}<span class="t lo">${deg(lo)}</span>` +
-    `<i><b style="right:${((lo - min) / span) * 100}%;left:${100 - ((highs[i] - min) / span) * 100}%"></b></i><span class="t">${deg(highs[i])}</span></li>`).join("")}</ul>`;
-  const wind = c.wind_speed_10m < 12 ? "רוח קלה" : c.wind_speed_10m < 30 ? "רוח מתונה" : "רוח חזקה";
-  return `<article class="card glass"><div class="now">${icon(kind, 92)}<b>${deg(c.temperature_2m)}</b><p>${text} באשקלון<br><span>${wind}</span></p></div><div class="hours">${hours}</div>${days}</article>`;
+  return `<article class="card glass"><ul class="days">${lows.map((lo, i) =>
+    `<li><span class="name">${dayName.format(new Date(d.time[i + 1])).replace("יום ", "")}</span>${icon(describe(d.weather_code[i + 1])[1], 40)}<span class="t lo">${deg(lo)}</span>` +
+    `<i><b style="right:${((lo - min) / span) * 100}%;left:${100 - ((highs[i] - min) / span) * 100}%"></b></i><span class="t">${deg(highs[i])}</span></li>`).join("")}</ul></article>`;
 }
 export const smallWeather = (w: Weather) => icon(describe(w.current.weather_code, !!w.current.is_day)[1], 64) + deg(w.current.temperature_2m);

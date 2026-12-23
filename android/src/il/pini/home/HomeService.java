@@ -5,11 +5,16 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.Service;
 import android.content.BroadcastReceiver;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.media.AudioManager;
+import android.media.session.MediaController;
+import android.media.session.PlaybackState;
+import android.net.Uri;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.IBinder;
@@ -17,6 +22,8 @@ import android.os.Looper;
 import android.os.PowerManager;
 import android.util.Log;
 import android.view.KeyEvent;
+import java.util.HashSet;
+import java.util.Iterator;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArraySet;
 import org.json.JSONObject;
@@ -28,7 +35,7 @@ import org.json.JSONObject;
 public class HomeService extends Service {
     static final String TAG = "HomeScreen", BASE = "https://pini-tv-board.vercel.app";
     private static final String CHANNEL = "remote";
-    private static final long BEAT = 60_000, STALE = 10_000;
+    private static final long BEAT = 60_000;
 
     /** Screens that want to hear about changes, and the last state for those that open later. */
     static final Set<Runnable> screens = new CopyOnWriteArraySet<>();
@@ -38,8 +45,10 @@ public class HomeService extends Service {
     private static HomeService self;
 
     private final Handler main = new Handler(Looper.getMainLooper());
-    private Handler reports;
-    private String lastCommand;
+    private Handler reports, keys;
+    private Remote remote;
+    private Set<String> known;
+    private final Runnable status = () -> send(null);
     private final BroadcastReceiver power = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
@@ -54,20 +63,24 @@ public class HomeService extends Service {
 
     static Cloud cloud(Context context) {
         if (cloud == null) {
-            SharedPreferences saved = context.getSharedPreferences("cloud", MODE_PRIVATE);
-            cloud = new Cloud(BASE, new Cloud.Store() {
-                @Override
-                public String get(String key) {
-                    return saved.getString(key, null);
-                }
-
-                @Override
-                public void put(String key, String value) {
-                    saved.edit().putString(key, value).commit();
-                }
-            });
+            cloud = new Cloud(BASE, store(context));
         }
         return cloud;
+    }
+
+    private static Cloud.Store store(Context context) {
+        SharedPreferences saved = context.getSharedPreferences("cloud", MODE_PRIVATE);
+        return new Cloud.Store() {
+            @Override
+            public String get(String key) {
+                return saved.getString(key, null);
+            }
+
+            @Override
+            public void put(String key, String value) {
+                saved.edit().putString(key, value).commit();
+            }
+        };
     }
 
     @Override
@@ -85,10 +98,29 @@ public class HomeService extends Service {
         HandlerThread thread = new HandlerThread("reports");
         thread.start();
         reports = new Handler(thread.getLooper());
+        HandlerThread presses = new HandlerThread("keys");
+        presses.start();
+        keys = new Handler(presses.getLooper());
+        remote = new Remote(store(this), getPackageCodePath());
         IntentFilter screen = new IntentFilter(Intent.ACTION_SCREEN_ON);
         screen.addAction(Intent.ACTION_SCREEN_OFF);
         registerReceiver(power, screen);
-        new Thread(() -> cloud(this).listen(this::onState), "cloud").start();
+        new Thread(() -> cloud(this).listen(new Cloud.Listener() {
+            @Override
+            public void onState(JSONObject next) {
+                HomeService.this.onState(next);
+            }
+
+            @Override
+            public void onPress(JSONObject press) {
+                String action = press.optString("action"), value = press.optString("value");
+                if (action.equals("key") || action.equals("text") || action.equals("attend") || action.equals("allow")) {
+                    keys.post(() -> remote(action, value));
+                } else {
+                    main.post(() -> perform(action, value));
+                }
+            }
+        }), "cloud").start();
         reports.post(this::reportApps);
         reports.post(this::beat);
     }
@@ -103,26 +135,36 @@ public class HomeService extends Service {
         self = null;
         unregisterReceiver(power);
         reports.getLooper().quitSafely();
+        keys.getLooper().quitSafely();
+        remote.stop();
         if (cloud != null) cloud.stop();
         cloud = null;
         super.onDestroy();
     }
 
     private void onState(JSONObject next) {
-        JSONObject command = next.optJSONObject("command");
-        if (command != null) {
-            String id = command.optString("id");
-            // The first one seen was meant for an earlier session, and an old one for an earlier moment.
-            boolean fresh = lastCommand != null && !lastCommand.equals(id)
-                    && Math.abs(System.currentTimeMillis() - command.optLong("at")) < STALE;
-            lastCommand = id;
-            if (fresh) main.post(() -> perform(command.optString("action"), command.optString("value")));
-        } else if (lastCommand == null) {
-            lastCommand = "";
-        }
+        JSONObject notes = next.optJSONObject("notes");
+        Set<String> ids = new HashSet<>();
+        if (notes != null) for (Iterator<String> i = notes.keys(); i.hasNext(); ) ids.add(i.next());
+        if (known != null) for (String id : ids) if (!known.contains(id)) arrived(id, notes.optJSONObject(id));
+        known = ids;
         state = next.toString();
         getSharedPreferences("cloud", MODE_PRIVATE).edit().putString("state", state).apply();
         for (Runnable screen : screens) main.post(screen);
+    }
+
+    private void arrived(String id, JSONObject note) {
+        if (!getSystemService(PowerManager.class).isInteractive()) return;
+        String by = note.optString("by");
+        main.post(() -> {
+            ScreenDream.end();
+            NoteCard.show(this, note.optString("text"), by.isEmpty() ? "עכשיו מהטלפון" : "עכשיו מ" + by);
+        });
+        try {
+            report(new JSONObject().put("shown", id));
+        } catch (Exception e) {
+            Log.w(TAG, "shown: " + e);
+        }
     }
 
     /* ---------- telling the phone what is going on ---------- */
@@ -133,19 +175,31 @@ public class HomeService extends Service {
 
     static void report(JSONObject extra) {
         HomeService service = self;
-        if (service != null) service.reports.post(() -> service.send(extra));
+        if (service == null) return;
+        if (extra == null) service.soon(300);
+        else service.reports.post(() -> service.send(extra));
+    }
+
+    /** Many changes close together make one report. */
+    private void soon(long delay) {
+        reports.removeCallbacks(status);
+        reports.postDelayed(status, delay);
     }
 
     private void send(JSONObject extra) {
         try {
             AudioManager audio = getSystemService(AudioManager.class);
-            int max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
-            JSONObject status = extra == null ? new JSONObject() : extra;
-            cloud(this).tv(status
+            JSONObject now = extra == null ? new JSONObject() : extra;
+            cloud(this).tv(now
                     .put("on", getSystemService(PowerManager.class).isInteractive())
                     .put("app", foreground)
+                    .put("note", NoteCard.up())
                     .put("back", RemoteKeys.connected())
-                    .put("volume", Math.round(audio.getStreamVolume(AudioManager.STREAM_MUSIC) * 100f / max)));
+                    .put("remote", remote.status == null ? JSONObject.NULL : remote.status)
+                    .put("playing", Playing.describe(this))
+                    .put("muted", audio.isStreamMute(AudioManager.STREAM_MUSIC))
+                    .put("max", audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC))
+                    .put("volume", audio.getStreamVolume(AudioManager.STREAM_MUSIC)));
         } catch (Exception e) {
             Log.w(TAG, "report failed: " + e);
         }
@@ -161,20 +215,68 @@ public class HomeService extends Service {
     }
 
     /* ---------- the remote ---------- */
+    /** Presses and typing. Off the main thread, in order. */
+    private void remote(String action, String value) {
+        try {
+            if (action.equals("key")) remote.press(value);
+            else if (action.equals("text")) type(value);
+            else remote.attend(action.equals("allow"));
+        } catch (Exception e) {
+            Log.w(TAG, action + ": " + e);
+        }
+        if (action.equals("attend") || action.equals("allow")) soon(100);
+    }
+
+    /** A key exists only for English letters. Anything else is pasted into the open field. */
+    private void type(String text) throws Exception {
+        if (text.matches("[ -~]+")) {
+            remote.press("t " + text);
+            return;
+        }
+        getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("", text));
+        remote.press("k " + KeyEvent.KEYCODE_PASTE);
+    }
+
     private void perform(String action, String value) {
         AudioManager audio = getSystemService(AudioManager.class);
+        MediaController player = Playing.current(this);
         switch (action) {
             case "open":
                 Apps.open(this, value);
                 break;
+            case "link": // "package address": a page or a search inside one app
+                String[] link = value.split(" ", 2);
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(link[1])).setPackage(link[0]).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                } catch (RuntimeException e) {
+                    Log.w(TAG, "link: " + e);
+                }
+                break;
             case "volume":
-                int max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
-                audio.setStreamVolume(AudioManager.STREAM_MUSIC, Math.round(Integer.parseInt(value) * max / 100f), AudioManager.FLAG_SHOW_UI);
+                audio.setStreamVolume(AudioManager.STREAM_MUSIC, Integer.parseInt(value), AudioManager.FLAG_SHOW_UI);
+                break;
+            case "mute":
+                audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, AudioManager.FLAG_SHOW_UI);
                 break;
             case "playPause":
-                for (int press : new int[] { KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP }) {
-                    audio.dispatchMediaKeyEvent(new KeyEvent(press, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE));
-                }
+                if (player != null && player.getPlaybackState().getState() == PlaybackState.STATE_PLAYING) player.getTransportControls().pause();
+                else if (player != null) player.getTransportControls().play();
+                else media(audio, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE);
+                break;
+            case "next":
+                if (player != null) player.getTransportControls().skipToNext();
+                else media(audio, KeyEvent.KEYCODE_MEDIA_NEXT);
+                break;
+            case "previous":
+                if (player != null) player.getTransportControls().skipToPrevious();
+                else media(audio, KeyEvent.KEYCODE_MEDIA_PREVIOUS);
+                break;
+            case "seek":
+                if (player != null) player.getTransportControls().seekTo(Long.parseLong(value));
+                break;
+            case "jump": // so many milliseconds on, or back when negative
+                if (player != null && Playing.seeks(player)) player.getTransportControls().seekTo(Math.max(0, Playing.at(player) + Long.parseLong(value)));
+                else keys.post(() -> remote("key", "k " + (value.startsWith("-") ? KeyEvent.KEYCODE_MEDIA_REWIND : KeyEvent.KEYCODE_MEDIA_FAST_FORWARD)));
                 break;
             case "home":
                 startActivity(new Intent(this, HomeActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
@@ -182,10 +284,17 @@ public class HomeService extends Service {
             case "back":
                 RemoteKeys.back();
                 break;
+            case "dismiss":
+                NoteCard.dismiss();
+                break;
             default:
                 Log.w(TAG, "unknown action " + action);
         }
-        reports.postDelayed(() -> send(null), 400);
+        soon(500);
+    }
+
+    private static void media(AudioManager audio, int key) {
+        for (int press : new int[] { KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP }) audio.dispatchMediaKeyEvent(new KeyEvent(press, key));
     }
 
     static void start(Context context) {

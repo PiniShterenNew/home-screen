@@ -18,7 +18,12 @@ import org.json.JSONTokener;
  */
 class Cloud {
     interface Store { String get(String key); void put(String key, String value); }
-    interface Listener { void onState(JSONObject state); }
+    interface Listener {
+        void onState(JSONObject state);
+
+        /** A press on the phone's remote. It comes straight over the channel and is stored nowhere. */
+        void onPress(JSONObject press);
+    }
 
     private static final int BEAT = 25_000, SILENCE = 60_000;
     private final String base;
@@ -93,6 +98,10 @@ class Cloud {
                             break;
                         case "broadcast":
                             JSONObject change = payload.getJSONObject("payload");
+                            if (payload.getString("event").equals("press")) {
+                                listener.onPress(change);
+                                break;
+                            }
                             if (!change.optBoolean("fetch")) tell(listener, change.getJSONObject("state"));
                             else if (!load(listener).equals(topic)) return;
                             break;

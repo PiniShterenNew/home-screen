@@ -11,9 +11,9 @@
     "@fontsource-variable/heebo": "5.3.1",
     "@supabase/realtime-js": "2.121.0",
     "node-ical": "0.27.7",
+    "qr": "0.7.2",
     "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "@vercel/blob": "3.0.1"
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@types/react": "19.3.4",

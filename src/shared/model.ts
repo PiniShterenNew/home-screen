@@ -1,12 +1,14 @@
+import type { Frame } from "./frame";
 export type WidgetId = "weather" | "countdown" | "shabbat" | "calendar" | "news" | "markets";
 export const NEWS = { ynet: "ynet", globes: "גלובס" } as const;
 export const CURRENCIES = { USD: "דולר", EUR: "אירו", GBP: "ליש״ט" } as const;
 
-export interface Note { text: string; at: number; until?: number | null; pinned?: boolean | null }
+export interface Note { text: string; at: number; until?: number | null; pinned?: boolean | null; by?: string }
 export interface Settings {
   widgets: WidgetId[];
   background: "sea" | "photos";
   photoSeconds: number;
+  frames: Record<string, Frame>;
   restMinutes: number;
   countdown: { label: string; date: string };
   calendarUrl: string;
@@ -20,14 +22,18 @@ export interface HomeState {
   notes?: Record<string, Note>;
   photos?: Record<string, number>;
   settings?: Partial<Settings>;
-  command?: { id: string; action: string; value?: string | number; at: number };
   joined?: number;
 }
 export interface TvApp { id: string; label: string; image: string }
-export interface TvStatus { seen?: number; on?: boolean; app?: string; volume?: number; back?: boolean; ack?: string; apps?: TvApp[] }
+export interface Playing { app: string; on: boolean; title?: string; by?: string; art?: string; at?: number; length?: number; can: ("seek" | "next" | "previous")[] }
+/** What the box tells: volume counts its own steps, remote says whether it may press keys, note whether one covers the screen now. */
+export interface TvStatus {
+  seen?: number; on?: boolean; app?: string; apps?: TvApp[]; back?: boolean; remote?: "ready" | "ask" | "off" | null;
+  volume?: number; max?: number; muted?: boolean; playing?: Playing | null; note?: boolean; shown?: string;
+}
 
 export const DEFAULTS: Settings = {
-  widgets: ["weather", "shabbat"], background: "sea", photoSeconds: 60, restMinutes: 5,
+  widgets: ["weather", "shabbat"], background: "sea", photoSeconds: 60, frames: {}, restMinutes: 5,
   countdown: { label: "", date: "" }, calendarUrl: "", news: "ynet", currencies: ["USD", "EUR"], symbols: [],
   appOrder: [], appsHidden: [],
 };

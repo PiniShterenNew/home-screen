@@ -1,5 +1,6 @@
 import { RealtimeClient, type RealtimeChannel } from "@supabase/realtime-js";
 import { useEffect, useState } from "react";
+import type { Frame } from "../shared/frame";
 import { DEFAULTS, settingsOf, type HomeState, type Note, type Settings, type TvStatus } from "../shared/model";
 
 /** A device counts as on while it reported in the last two minutes. */
@@ -44,7 +45,10 @@ export async function start() {
     addEventListener("online", listen);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) listen(); });
     token = read("token", "");
-    if (token) await load(); else change({ phase: "pairing" });
+    // the television's QR code opens the site with the code in the address
+    const code = location.hash.match(/^#(\d{6})$/)?.[1];
+    if (location.hash) history.replaceState(null, "", location.pathname);
+    if (token) await load(); else if (!code || !(await join(code).catch(() => false))) change({ phase: "pairing" });
   } catch { change({ phase: "failed" }); }
 }
 function leave() {
@@ -103,9 +107,8 @@ async function loadPhotos() {
 
 /* ---------- changes: shown at once, sent in order, one request at a time ---------- */
 type Change = [path: string[], value: unknown];
-interface Job { changes: Change[]; command?: string; done: () => void }
+interface Job { changes: Change[]; done: () => void }
 let server: HomeState = {}, queue: Job[] = [], busy = false;
-const NOW = { now: true };
 function put(doc: any, [path, value]: Change): any {
   const [key, ...rest] = path, next = { ...(doc ?? {}) };
   if (rest.length) next[key] = put(next[key], [rest, value]);
@@ -113,13 +116,11 @@ function put(doc: any, [path, value]: Change): any {
   else next[key] = value;
   return next;
 }
-const overlay = () => queue.flatMap((j) => (j.command ? [] : j.changes)).reduce(put, server) as HomeState;
-function save(changes: Change[], command?: string): Promise<void> {
+const overlay = () => queue.flatMap((j) => j.changes).reduce(put, server) as HomeState;
+function save(changes: Change[]): Promise<void> {
   return new Promise((done) => {
-    // a dragged slider only needs its latest value
-    if (command === "volume") queue = queue.filter((j, i) => j.command !== "volume" || (busy && i === 0));
-    queue.push({ changes, command, done });
-    if (!command) change({ state: overlay() });
+    queue.push({ changes, done });
+    change({ state: overlay() });
     send();
   });
 }
@@ -129,15 +130,15 @@ async function send() {
   const job = queue[0];
   try {
     await rpc("change_home", { token, changes: job.changes });
-    if (!job.command) server = job.changes.reduce(put, server) as HomeState;
+    server = job.changes.reduce(put, server) as HomeState;
   } catch (e) {
-    // Not reached: a change waits for the network, a press on the remote does not.
-    if (!(e instanceof Refused) && !job.command) { busy = false; setTimeout(send, 3000); return; }
+    // not reached: the change waits for the network
+    if (!(e instanceof Refused)) { busy = false; setTimeout(send, 3000); return; }
   }
   busy = false;
   queue = queue.filter((j) => j !== job);
   job.done();
-  if (!job.command) change({ state: overlay() });
+  change({ state: overlay() });
   send();
 }
 
@@ -151,10 +152,14 @@ export async function join(code: string): Promise<boolean> {
   return true;
 }
 
+/** The name written under this phone's notes. */
+export const myName = () => read("name", "");
+export const setMyName = (name: string) => write("name", name.trim());
+
 /* Notes are kept on the phone until the server has them, so one written on the stairs is not lost. */
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 export function addNote(text: string, until: number | null) {
-  const waiting = { ...data.waiting, [newId()]: { text, at: now(), ...(until ? { until } : {}) } };
+  const by = myName(), waiting = { ...data.waiting, [newId()]: { text, at: now(), ...(until ? { until } : {}), ...(by ? { by } : {}) } };
   write("waiting", waiting);
   change({ waiting });
   sendWaiting();
@@ -185,11 +190,13 @@ export function saveSettings(part: Partial<Settings>) {
 }
 export const settings = () => settingsOf(data.state);
 
-/** A press that cannot be delivered now is dropped: the TV must never act on it minutes later. */
-export function command(action: string, value?: string | number): boolean {
-  if (!data.connected || !isOn(data)) return false;
-  save([[["command"], { id: newId(), action, at: NOW, ...(value === undefined ? {} : { value }) }]], action);
-  return true;
+/** A press goes straight to the box and is stored nowhere. One that cannot be delivered now is dropped. */
+const online = () => data.connected && !!data.tv.seen && now() - data.tv.seen < FRESH;
+export const isAsleep = (d: Data) => online() && d.tv.on === false;
+export const wake = () => say("key", "k 224");
+export function press(action: string, value?: string | number) { if (isOn(data)) say(action, value); }
+function say(action: string, value?: string | number) {
+  if (online()) channel?.send({ type: "broadcast", event: "press", payload: { action, ...(value === undefined ? {} : { value: String(value) }) } });
 }
 
 export async function addPhoto(file: File) {
@@ -202,6 +209,12 @@ export async function addPhoto(file: File) {
   const id = newId();
   change({ photos: { ...data.photos, [id]: picture } });
   await rpc("save_photo", { token, id, data: picture });
+  return id;
 }
-export const removePhoto = (id: string) => rpc("remove_photo", { token, id });
+export const fitPhoto = (id: string, frame: Frame) => saveSettings({ frames: { ...settings().frames, [id]: frame } });
+export function removePhoto(id: string) {
+  const { [id]: _, ...frames } = settings().frames;
+  saveSettings({ frames });
+  return rpc("remove_photo", { token, id });
+}
 export const removeMember = (id: string) => rpc("remove_device", { token, id }).then(load);
