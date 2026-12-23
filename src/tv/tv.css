@@ -52,14 +52,16 @@ body { color: #fff; font-family: "Heebo Variable", Heebo, sans-serif; }
 .rows .move { min-width: 110px; text-align: left; }
 .w { flex: none; }
 
-#apps { position: absolute; right: 96px; left: 96px; bottom: 54px; border-radius: 44px; padding: 30px 40px; display: flex; gap: 26px; overflow: hidden; scroll-padding: 40px; }
+#apps { position: absolute; right: 96px; left: 96px; bottom: 54px; border-radius: 44px; padding: 30px 40px; overflow: hidden; }
+#apps div { position: relative; display: flex; gap: 26px; will-change: transform; transition: transform .18s ease-out; }
+#apps i { position: absolute; left: 0; top: -10px; width: 230px; height: 138px; border: 5px solid #fff; border-radius: 32px; will-change: transform; transition: transform .18s ease-out; display: none; }
+#apps:focus-within i { display: block; }
 #apps:empty { display: none; }
-#apps button { flex: 0 0 210px; height: 118px; padding: 0; border: 0; border-radius: 24px; background: #24394c; color: #fff; font: 600 28px "Heebo Variable", sans-serif; display: flex; align-items: center; justify-content: center; transition: transform .16s ease; }
+#apps button { flex: 0 0 210px; height: 118px; padding: 0; border: 0; border-radius: 24px; background: #24394c; color: #fff; font: 600 28px "Heebo Variable", sans-serif; display: flex; align-items: center; justify-content: center; outline: 0; }
 #apps img { width: 100%; height: 100%; object-fit: cover; border-radius: 24px; }
 #apps button.icon { gap: 14px; padding: 0 16px; }
 #apps button.icon img { width: 60px; height: 60px; border-radius: 14px; }
 #apps button.icon span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#apps button:focus { outline: 5px solid #fff; outline-offset: 5px; transform: scale(1.06); }
 
 #small-weather { position: absolute; left: 96px; bottom: 88px; display: none; align-items: center; gap: 20px; font-size: 46px; color: #dce4ee; }
 .rest #cards, .rest #apps, .rest #notes { display: none; }

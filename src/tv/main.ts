@@ -157,8 +157,9 @@ function dock() {
   // until a key is pressed the first app is the one marked, whatever order arrives
   const nav = $("#apps"), focused = pressed ? (document.activeElement as HTMLElement)?.dataset?.id : undefined, s = settingsOf(state ?? {});
   nav.className = "glass";
-  nav.innerHTML = "";
-  if (dream) return;
+  nav.innerHTML = "<div><i></i></div>";
+  const track = nav.firstElementChild!;
+  if (dream) { nav.innerHTML = ""; return; }
   for (const app of sortApps(apps, s).filter((a) => !s.appsHidden.includes(a.id))) {
     const b = document.createElement("button");
     b.dataset.id = app.id;
@@ -166,17 +167,26 @@ function dock() {
     b.setAttribute("aria-label", app.label);
     b.innerHTML = app.image ? `<img alt="" src="${app.image}">${app.banner === false ? `<span>${text(app.label)}</span>` : ""}` : text(app.label);
     b.onclick = () => box?.open(app.id);
-    nav.append(b);
+    track.append(b);
   }
   if (box) {
     const b = document.createElement("button");
     b.dataset.id = "pair";
     b.textContent = "חיבור טלפון";
     b.onclick = () => pair(true);
-    nav.append(b);
+    track.append(b);
   }
-  if (!preview) ([...nav.children].find((b) => (b as HTMLElement).dataset.id === focused) as HTMLElement ?? nav.firstElementChild)?.focus();
+  const all = [...nav.querySelectorAll("button")];
+  if (!preview && all.length) mark(all.find((b) => b.dataset.id === focused) ?? all[0]);
   paintGlass();
+}
+/** Marks an app. Only two ready layers move, the row and the frame, so nothing is drawn again on the way. */
+function mark(b: HTMLElement) {
+  const track = b.parentElement!, last = track.lastElementChild as HTMLElement;
+  const shift = Math.max(0, Math.min(-last.offsetLeft, track.clientWidth / 2 - b.offsetLeft - b.offsetWidth / 2));
+  track.style.transform = `translateX(${shift}px)`;
+  (track.firstElementChild as HTMLElement).style.transform = `translateX(${b.offsetLeft - 10}px)`;
+  b.focus({ preventScroll: true });
 }
 addEventListener("keydown", (e) => {
   const resting = document.body.classList.contains("rest");
@@ -187,9 +197,7 @@ addEventListener("keydown", (e) => {
   if (resting || !$("#pair").hidden || e.key.startsWith("Arrow")) e.preventDefault();
   if (resting || !step) return;
   const next = document.activeElement?.[step] as HTMLElement | null;
-  if (!next || next.parentElement?.id !== "apps") return;
-  next.focus({ preventScroll: true });
-  next.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+  if (next instanceof HTMLButtonElement) mark(next);
 });
 
 /* ---------- pairing ---------- */
