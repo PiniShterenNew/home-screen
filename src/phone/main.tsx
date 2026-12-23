@@ -91,7 +91,7 @@ function Home({ data, onRemote }: { data: Data; onRemote: () => void }) {
         ))}
         {!notes.length && !Object.keys(data.waiting).length && <li className="empty">כאן יופיעו הפתקים שכתבת. כל פתק חדש עולה על הטלוויזיה לכמה שניות, מעל כל מה שפועל, והסרט או השיר מחכים.</li>}
       </ul>
-      <form className="compose" onSubmit={(e) => { e.preventDefault(); send(); }}>
+      <form className="compose" onMouseDown={(e) => { if (e.target !== area.current) e.preventDefault(); }} onSubmit={(e) => { e.preventDefault(); send(); }}>
         <textarea ref={area} rows={1} maxLength={300} aria-label="פתק למסך" placeholder="כתיבה למסך" value={text} onChange={(e) => setText(e.target.value)} />
         <button type="button" className={"until" + (until === "always" ? "" : " set")} aria-label={`כמה זמן להציג: ${UNTIL[until][0]}`} onClick={() => setChoose(true)}><Icon name="clock" size={20} /><span>{UNTIL[until][0]}</span></button>
         <Round icon="send" label="הצגה על המסך" accent disabled={!text.trim()} onClick={send} />

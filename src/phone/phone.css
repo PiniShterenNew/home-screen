@@ -51,6 +51,8 @@ h1 { font-size: 2.125rem; line-height: 1.1; font-weight: 700; letter-spacing: -.
 
 /* ---------- a talk with the television: the note it shows is the last, next to where the next one is written ---------- */
 .page.home { height: 100dvh; padding-bottom: calc(var(--nav) + 6px); } .home .content { flex: 1; min-height: 0; gap: 12px; }
+/* while a note is written the keyboard stands where the tabs were */
+body:has(.compose textarea:focus) nav { display: none; } .page.home:has(.compose textarea:focus) { padding-bottom: 8px; }
 .notes { flex: 1; min-height: 116px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; display: flex; flex-direction: column-reverse; gap: 12px; margin: 0 -16px; padding: 4px 16px 0; } .notes::-webkit-scrollbar { display: none; }
 .notes li { flex: none; display: flex; flex-direction: column; align-items: flex-start; transition: opacity .2s ease, transform .35s var(--out); } .notes .mine { align-items: flex-end; } .notes .leaving { opacity: 0; transform: scale(.9); } .notes .waiting .note { opacity: .6; }
 @starting-style { .notes li { opacity: 0; transform: translateY(20px) scale(.96); } }
