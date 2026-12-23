@@ -23,6 +23,8 @@ export interface HomeState {
   photos?: Record<string, number>;
   settings?: Partial<Settings>;
   joined?: number;
+  /** Since when the television was turned off from a phone. The box itself stays awake, or nothing could reach it. */
+  command?: { off?: number | null };
 }
 export interface TvApp { id: string; label: string; image: string }
 export interface Playing { app: string; on: boolean; title?: string; by?: string; art?: string; at?: number; length?: number; can: ("seek" | "next" | "previous")[] }

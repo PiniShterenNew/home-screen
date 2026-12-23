@@ -3,10 +3,10 @@ import { settingsOf, sortApps, type Playing } from "../shared/model";
 import { Icon, type IconName } from "./icons";
 import { smoothly, tap } from "./motion";
 import { Sheet, Tile } from "./parts";
-import { isOn, now, press, type Data } from "./store";
+import { isOn, isUp, now, press, togglePower, type Data } from "./store";
 
 /* Android's key numbers */
-const KEY = { up: 19, down: 20, left: 21, right: 22, ok: 23, power: 26, enter: 66, erase: 67, channelUp: 166, channelDown: 167, guide: 172, captions: 175, last: 229 };
+const KEY = { up: 19, down: 20, left: 21, right: 22, ok: 23, enter: 66, erase: 67, channelUp: 166, channelDown: 167, guide: 172, captions: 175, last: 229 };
 const key = (code: number) => press("key", `k ${code}`);
 
 /* ---------- what each app has of its own ---------- */
@@ -162,6 +162,7 @@ export function Remote({ data }: { data: Data }) {
     return () => { clearInterval(t); document.removeEventListener("visibilitychange", attend); };
   }, [on]);
   const act = (action: string, value?: string) => { tap(); press(action, value); };
+  if (!on && data.connected && isUp(data)) return <Notice title="הטלוויזיה כבויה">הממיר ממתין להדלקה מהטלפון.<button type="button" className="pill accent" onClick={power}><Icon name="power" size={20} />הדלקה</button></Notice>;
   if (!on) return <Notice title={data.connected ? "הטלוויזיה כבויה" : "אין חיבור לאינטרנט"}>{data.connected ? "מדליקים אותה בשלט הרגיל, והשלט כאן יתעורר לבד." : "השלט יעבוד כשהחיבור יחזור."}</Notice>;
   return (
     <>
@@ -186,5 +187,5 @@ export function Remote({ data }: { data: Data }) {
     </>
   );
 }
-/** In standby the box leaves the network, so only its own remote can turn it on again. */
-export const powerOff = () => { tap(); if (confirm("לכבות את הטלוויזיה? כדי להדליק אותה שוב צריך את השלט הרגיל.")) key(KEY.power); };
+/** Only the screen goes off. In real standby the box leaves the network, and then only its own remote can turn it on. */
+export const power = () => { tap(); togglePower(); };

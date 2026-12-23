@@ -28,13 +28,13 @@ He approved it as pictures (home, remote, arranging the screen) and it is built 
 - Hebrew typefaces only from families with real Hebrew letters. Check on a 390x844 screen, with the iPhone's safe areas, and on his phone.
 
 ### 2. Turn the TV on from the phone
-In standby the box leaves the network, so nothing reaches it. Tried and failed: a held partial wake lock with a high-performance Wi-Fi lock, and a battery-optimisation exemption. The box still dropped off within a minute, so that code was removed. He does not want an infrared transmitter.
-
-Untested idea: never let the box sleep. "Off" shows a black overlay, stops the players, and sends the TV itself to standby over HDMI-CEC; "on" removes the overlay and sends one touch play.
-- Ordinary apps may not use CEC. Test first whether the shell user may: `adb shell cmd hdmi_control help`, then `HdmiControlManager` by reflection from `Keys.java`, which already runs as shell. If it is refused, or the TV ignores CEC, say so and stop.
-- The physical remote's power button still puts the box to sleep. Look at whether `ACTION_SCREEN_OFF` leaves time to wake it (key 224) and move to the soft off, without the TV flashing on and off.
-- Every failed try leaves the box unreachable until he presses the physical remote. Tell him before each one.
-- Then replace `powerOff` in `src/phone/remote.tsx`, which now warns that only the physical remote turns it on.
+In standby the box suspends within about 20 seconds and leaves the network, so nothing reaches it. So it is never sent there: "off" on the phone stops the players, writes `command.off` and brings the home screen forward, and the TV page turns black. "On" removes it. Built and tried on a PC with a simulated box; still to do: deploy, and check on the box after a few hours off.
+- The box falls asleep by itself after three hours unless this was run once: `adb shell settings put secure sleep_timeout -1` (it was 10800000).
+- The TV itself is not smart and is turned on and off with its own remote. It ignores CEC: the shell user may send, but every message came back "no ack" (2026-12-23). Do not try CEC again unless the cable or the TV changed.
+- The power button of the box's own remote still puts it in real standby, and then only that remote wakes it.
+- Tried and failed: a held partial wake lock with a high-performance Wi-Fi lock, and a battery-optimisation exemption. He does not want an infrared transmitter.
+- Others wake this box over Bluetooth (an ESP32 or a Linux machine beside it that asks to pair). A web app on an iPhone cannot. Not tried here.
+- A note sent while the screen is off still appears over the black page (`HomeService.arrived` does not know about `command.off`).
 
 ### 3. Check on the real devices
 - A square photo should be seen whole on the TV, melting into the screen (`src/shared/frame.ts`). Seen only in a browser so far.

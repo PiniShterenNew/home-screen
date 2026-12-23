@@ -25,7 +25,9 @@ export function useStore(): Data {
   return data;
 }
 export const now = () => Date.now() + offset;
-export const isOn = (d: Data) => !!d.tv.on && !!d.tv.seen && now() - d.tv.seen < FRESH;
+/** The box is awake and can be reached, also while its screen is off. */
+export const isUp = (d: Data) => !!d.tv.on && !!d.tv.seen && now() - d.tv.seen < FRESH;
+export const isOn = (d: Data) => isUp(d) && !d.state.command?.off;
 
 class Refused extends Error { constructor(readonly code: string) { super(code); } }
 /** Calls a database function. Throws Refused when the server said no, anything else when it was not reached. */
@@ -192,7 +194,20 @@ export const settings = () => settingsOf(data.state);
 
 /** A press goes straight to the box and is stored nowhere. One that cannot be delivered now is dropped. */
 export function press(action: string, value?: string | number) {
-  if (data.connected && isOn(data)) channel?.send({ type: "broadcast", event: "press", payload: { action, ...(value === undefined ? {} : { value: String(value) }) } });
+  if (data.connected && isUp(data)) channel?.send({ type: "broadcast", event: "press", payload: { action, ...(value === undefined ? {} : { value: String(value) }) } });
+}
+
+/** The TV page turns black first, and then covers whatever app was open. */
+export async function togglePower() {
+  if (data.state.command?.off) {
+    await save([[["command", "off"], null]]);
+    // an app opened meanwhile with the box's own remote stays open
+    if (!data.tv.app) press("home");
+    return;
+  }
+  if (data.tv.playing?.on) press("playPause");
+  await save([[["command", "off"], now()]]);
+  press("home");
 }
 
 export async function addPhoto(file: File) {

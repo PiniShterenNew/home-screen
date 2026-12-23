@@ -8,10 +8,10 @@ import "./phone.css";
 import { smoothly, tap } from "./motion";
 import { DragList, Preview, Round, Segments, Sheet, Tile } from "./parts";
 import { FitSheet, Fitted } from "./fit";
-import { Art, Remote, powerOff } from "./remote";
+import { Art, power, Remote } from "./remote";
 import { Scan } from "./scan";
 import { Choices, SettingsSheet, WidgetSheet } from "./sheets";
-import { addNote, addPhoto, isOn, join, myName, now, pinNote, press, removeNote, removePhoto, restoreNote, saveSettings, start, useStore, type Data } from "./store";
+import { addNote, addPhoto, isOn, isUp, join, myName, now, pinNote, press, removeNote, removePhoto, restoreNote, saveSettings, start, useStore, type Data } from "./store";
 
 /* ---------- pairing ---------- */
 function Pair() {
@@ -193,7 +193,7 @@ function App() {
       <main className={"page " + tab}>
         <header>
           <h1>{{ home: "הסלון", remote: "שלט", screen: "המסך" }[tab]}{!on && <small>{data.connected ? "הטלוויזיה כבויה" : "אין חיבור לאינטרנט"}</small>}</h1>
-          {tab === "remote" && on && data.tv.remote === "ready" && <Round icon="power" label="כיבוי הטלוויזיה" onClick={powerOff} />}
+          {tab === "remote" && data.connected && isUp(data) && <Round icon="power" label={on ? "כיבוי הטלוויזיה" : "הדלקת הטלוויזיה"} onClick={power} />}
           <Round icon="gear" label="הגדרות" onClick={() => setSettingsOpen(true)} />
         </header>
         <Preview data={data} state={state} hidden={tab === "remote"} />

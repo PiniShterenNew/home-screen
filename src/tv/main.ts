@@ -58,6 +58,17 @@ function tick() {
   $("#home").style.transform = `translate(${(m % 5) * 2 - 4}px, ${(m % 7) * 2 - 6}px)`;
 }
 
+/* ---------- turned off from the phone ---------- */
+// The box stays awake behind a black page. Its own remote lights the page again, also after a real standby.
+let offSince: number | null = null, offSeen = 0, lit = false;
+function dark() {
+  const since = state?.command?.off ?? null;
+  if (since !== offSince) { offSince = since; offSeen = Date.now(); lit = false; }
+  document.documentElement.classList.toggle("off", !preview && !!since && !lit);
+}
+const isDark = () => document.documentElement.classList.contains("off");
+function light() { lit = true; dark(); }
+
 /* ---------- background, and the glass cut from it ---------- */
 let hour: Hour | "" = "", photoAt = 0, layer = 0, showing = "", photoTimer = 0;
 async function background() {
@@ -173,7 +184,8 @@ function mark(b: HTMLElement) {
   b.focus({ preventScroll: true });
 }
 addEventListener("keydown", (e) => {
-  const resting = document.body.classList.contains("rest");
+  const resting = document.body.classList.contains("rest") || isDark();
+  if (isDark()) light();
   lastPress = Date.now();
   pressed = true;
   tick();
@@ -212,6 +224,7 @@ const api = {
   state(next: HomeState | null) {
     const joined = next?.joined, wasJoined = state?.joined, first = state === null;
     state = next ?? {};
+    dark();
     if (box && !dream) {
       if (!joined) { if (first || wasJoined) pair(true); } else if (joined !== wasJoined) pair(false);
     }
@@ -224,7 +237,8 @@ const api = {
     minuteShown = "";
     tick();
   },
-  apps(next: typeof apps) { apps = next; dock(); },
+  // also called whenever the home screen comes back to the front, and turning off brings it there itself
+  apps(next: typeof apps) { apps = next; dock(); if (isDark() && Date.now() - offSeen > 10_000) light(); },
   photos(next: Record<string, string>) { photos = next; background(); },
   back() { pair(false); },
 };
