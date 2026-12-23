@@ -7,7 +7,7 @@ import { Icon, type IconName } from "./icons";
 import "./phone.css";
 import { DragList, Preview, Round, Sheet, tap, Tile } from "./parts";
 import { FitSheet } from "./fit";
-import { Art, Remote, togglePower } from "./remote";
+import { Art, Remote, powerOff } from "./remote";
 import { Scan } from "./scan";
 import { Choices, SettingsSheet, WidgetSheet } from "./sheets";
 import { addNote, addPhoto, isOn, join, myName, now, pinNote, press, removeNote, removePhoto, restoreNote, saveSettings, start, useStore, type Data } from "./store";
@@ -181,7 +181,7 @@ function App() {
   return (
     <>
       <main className="page" key={tab}>
-        <header><h1>{TABS[tab][2]}</h1><span className="grow" />{tab === "remote" && isOn(data) && data.tv.remote === "ready" && <Round icon="power" label="כיבוי הטלוויזיה" onClick={togglePower} />}<Round icon="gear" label="הגדרות" onClick={() => setSettingsOpen(true)} /></header>
+        <header><h1>{TABS[tab][2]}</h1><span className="grow" />{tab === "remote" && isOn(data) && data.tv.remote === "ready" && <Round icon="power" label="כיבוי הטלוויזיה" onClick={powerOff} />}<Round icon="gear" label="הגדרות" onClick={() => setSettingsOpen(true)} /></header>
         {tab === "home" ? <Home data={data} onRemote={() => { setTab("remote"); scrollTo(0, 0); }} /> : tab === "remote" ? <Remote data={data} /> : <Screen data={data} />}
       </main>
       <nav className="tabs">{Object.entries(TABS).map(([k, [icon, name]]) => <button type="button" key={k} aria-current={tab === k ? "page" : undefined} onClick={() => { setTab(k as keyof typeof TABS); scrollTo(0, 0); }}><Icon name={icon} />{name}</button>)}</nav>

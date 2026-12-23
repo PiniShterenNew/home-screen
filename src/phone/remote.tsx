@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, typ
 import { settingsOf, sortApps, type Playing } from "../shared/model";
 import { Icon, type IconName } from "./icons";
 import { Sheet, tap, Tile } from "./parts";
-import { isAsleep, isOn, now, press, wake, type Data } from "./store";
+import { isOn, now, press, type Data } from "./store";
 
 /* Android's key numbers */
 const KEY = { up: 19, down: 20, left: 21, right: 22, ok: 23, power: 26, enter: 66, erase: 67, channelUp: 166, channelDown: 167, guide: 172, captions: 175, last: 229 };
@@ -159,8 +159,7 @@ export function Remote({ data }: { data: Data }) {
     return () => { clearInterval(t); document.removeEventListener("visibilitychange", attend); };
   }, [on]);
   const act = (action: string, value?: string) => { tap(); press(action, value); };
-  if (!on) return <Notice title={data.connected ? "הטלוויזיה כבויה" : "אין חיבור לאינטרנט"}>{data.connected ? "אפשר גם להדליק בשלט הרגיל. השלט כאן יתעורר לבד." : "השלט יעבוד כשהחיבור יחזור."}
-    {isAsleep(data) && <button type="button" className="pill accent" onClick={() => { tap(); wake(); }}><Icon name="power" size={18} />הדלקה</button>}</Notice>;
+  if (!on) return <Notice title={data.connected ? "הטלוויזיה כבויה" : "אין חיבור לאינטרנט"}>{data.connected ? "מדליקים אותה בשלט הרגיל, והשלט כאן יתעורר לבד." : "השלט יעבוד כשהחיבור יחזור."}</Notice>;
   return (
     <>
       <div className="strip">{apps.map((a) => <button type="button" key={a.id} aria-label={`פתיחת ${a.label}`} aria-current={a.id === id || undefined} onClick={() => act("open", a.id)}><Tile app={a} /></button>)}</div>
@@ -184,4 +183,5 @@ export function Remote({ data }: { data: Data }) {
     </>
   );
 }
-export const togglePower = () => { tap(); key(KEY.power); };
+/** In standby the box leaves the network, so only its own remote can turn it on again. */
+export const powerOff = () => { tap(); if (confirm("לכבות את הטלוויזיה? כדי להדליק אותה שוב צריך את השלט הרגיל.")) key(KEY.power); };

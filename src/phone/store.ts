@@ -191,12 +191,8 @@ export function saveSettings(part: Partial<Settings>) {
 export const settings = () => settingsOf(data.state);
 
 /** A press goes straight to the box and is stored nowhere. One that cannot be delivered now is dropped. */
-const online = () => data.connected && !!data.tv.seen && now() - data.tv.seen < FRESH;
-export const isAsleep = (d: Data) => online() && d.tv.on === false && !!d.tv.wakes;
-export const wake = () => say("key", "k 224");
-export function press(action: string, value?: string | number) { if (isOn(data)) say(action, value); }
-function say(action: string, value?: string | number) {
-  if (online()) channel?.send({ type: "broadcast", event: "press", payload: { action, ...(value === undefined ? {} : { value: String(value) }) } });
+export function press(action: string, value?: string | number) {
+  if (data.connected && isOn(data)) channel?.send({ type: "broadcast", event: "press", payload: { action, ...(value === undefined ? {} : { value: String(value) }) } });
 }
 
 export async function addPhoto(file: File) {
