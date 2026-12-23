@@ -192,7 +192,7 @@ export const settings = () => settingsOf(data.state);
 
 /** A press goes straight to the box and is stored nowhere. One that cannot be delivered now is dropped. */
 const online = () => data.connected && !!data.tv.seen && now() - data.tv.seen < FRESH;
-export const isAsleep = (d: Data) => online() && d.tv.on === false;
+export const isAsleep = (d: Data) => online() && d.tv.on === false && !!d.tv.wakes;
 export const wake = () => say("key", "k 224");
 export function press(action: string, value?: string | number) { if (isOn(data)) say(action, value); }
 function say(action: string, value?: string | number) {

@@ -15,6 +15,7 @@ import android.media.AudioManager;
 import android.media.session.MediaController;
 import android.media.session.PlaybackState;
 import android.net.Uri;
+import android.net.wifi.WifiManager;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.IBinder;
@@ -102,6 +103,9 @@ public class HomeService extends Service {
         presses.start();
         keys = new Handler(presses.getLooper());
         remote = new Remote(store(this), getPackageCodePath());
+        // in standby the box would leave the network within a minute, and the phone could turn it off but never on
+        getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "home:remote").acquire();
+        getSystemService(WifiManager.class).createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "home:remote").acquire();
         IntentFilter screen = new IntentFilter(Intent.ACTION_SCREEN_ON);
         screen.addAction(Intent.ACTION_SCREEN_OFF);
         registerReceiver(power, screen);
@@ -193,6 +197,7 @@ public class HomeService extends Service {
             cloud(this).tv(now
                     .put("on", getSystemService(PowerManager.class).isInteractive())
                     .put("app", foreground)
+                    .put("wakes", true)
                     .put("note", NoteCard.up())
                     .put("back", RemoteKeys.connected())
                     .put("remote", remote.status == null ? JSONObject.NULL : remote.status)

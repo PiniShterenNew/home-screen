@@ -29,7 +29,7 @@ export interface Playing { app: string; on: boolean; title?: string; by?: string
 /** What the box tells: volume counts its own steps, remote says whether it may press keys, note whether one covers the screen now. */
 export interface TvStatus {
   seen?: number; on?: boolean; app?: string; apps?: TvApp[]; back?: boolean; remote?: "ready" | "ask" | "off" | null;
-  volume?: number; max?: number; muted?: boolean; playing?: Playing | null; note?: boolean; shown?: string;
+  volume?: number; max?: number; muted?: boolean; playing?: Playing | null; note?: boolean; shown?: string; wakes?: boolean;
 }
 
 export const DEFAULTS: Settings = {
