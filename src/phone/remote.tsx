@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { settingsOf, sortApps, type Playing } from "../shared/model";
 import { Icon, type IconName } from "./icons";
-import { Sheet, tap, Tile } from "./parts";
+import { smoothly, tap } from "./motion";
+import { Sheet, Tile } from "./parts";
 import { isOn, now, press, type Data } from "./store";
 
 /* Android's key numbers */
@@ -20,13 +21,13 @@ const KINDS: Record<string, Kind> = {
 };
 
 /** Presses once on touch, then again and again while held. */
-function Repeat({ code, label, icon, className }: { code: number; label: string; icon: IconName; className: string }) {
-  const timer = useRef(0), stop = () => clearTimeout(timer.current);
-  useEffect(() => stop, []);
+function Repeat({ code, label, icon, side, onLean }: { code: number; label: string; icon: IconName; side: string; onLean: (side: string) => void }) {
+  const timer = useRef(0), stop = () => { clearTimeout(timer.current); onLean(""); };
+  useEffect(() => () => clearTimeout(timer.current), []);
   const again = () => { key(code); timer.current = window.setTimeout(again, 130); };
   return (
-    <button type="button" className={className} aria-label={label} onContextMenu={(e) => e.preventDefault()}
-      onPointerDown={() => { tap(); key(code); stop(); timer.current = window.setTimeout(again, 380); }} onPointerUp={stop} onPointerCancel={stop} onPointerLeave={stop}
+    <button type="button" className={side} aria-label={label} onContextMenu={(e) => e.preventDefault()}
+      onPointerDown={() => { tap(); key(code); stop(); onLean(side); timer.current = window.setTimeout(again, 380); }} onPointerUp={stop} onPointerCancel={stop} onPointerLeave={stop}
       onClick={(e) => { if (!e.detail) key(code); }}><Icon name={icon} size={30} /></button>
   );
 }
@@ -51,13 +52,15 @@ function Volume({ data }: { data: Data }) {
   // what the television reports is late by a moment, so it is left aside until it agrees, or for three seconds
   useEffect(() => { if (!drag.current && mine === heard) setMine(null); }, [heard]);
   useEffect(() => () => clearTimeout(clear.current), []);
+  const [strain, setStrain] = useState(0); // pulled past the end, it stretches a little and springs back
   const set = (next: number) => {
+    setStrain(Math.max(-1, Math.min(1, (next > max ? next - max : Math.min(0, next)) / max)));
     const step = Math.max(0, Math.min(max, Math.round(next)));
     if (step === latest.current) return;
     latest.current = step;
     setMine(step); tap(); press("volume", step);
   };
-  const settle = () => { drag.current = null; clearTimeout(clear.current); clear.current = window.setTimeout(() => setMine(null), 3000); };
+  const settle = () => { drag.current = null; setStrain(0); clearTimeout(clear.current); clear.current = window.setTimeout(() => setMine(null), 3000); };
   const move = (e: PointerEvent) => {
     const d = drag.current;
     if (!d) return;
@@ -71,13 +74,13 @@ function Volume({ data }: { data: Data }) {
   };
   const keys = (e: KeyboardEvent) => { const d = { ArrowUp: 1, ArrowDown: -1 }[e.key]; if (d) { e.preventDefault(); set(value + d); settle(); } };
   return (
-    <div className="volume" role="slider" tabIndex={0} aria-label="עוצמת קול" aria-orientation="vertical" aria-valuemin={0} aria-valuemax={max} aria-valuenow={value} onKeyDown={keys}
+    <div className={"volume" + (drag.current?.moved ? " held" : "")} role="slider" style={{ transformOrigin: strain < 0 ? "top" : "bottom", transform: strain ? `scale(${1 - Math.abs(strain) * 0.05}, ${1 + Math.abs(strain) * 0.12})` : undefined }} tabIndex={0} aria-label="עוצמת קול" aria-orientation="vertical" aria-valuemin={0} aria-valuemax={max} aria-valuenow={value} onKeyDown={keys}
       onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); clearTimeout(clear.current); drag.current = { y: e.clientY, from: value, moved: false }; }} onPointerMove={move} onPointerUp={end} onPointerCancel={settle}>
-      <Level value={value} /><div aria-hidden className="over" style={{ clipPath: `inset(${(1 - value / max) * 100}% 0 0)` }}><Level value={value} /></div>
+      <Level value={value} muted={!!data.tv.muted} /><div aria-hidden className="over" style={{ clipPath: `inset(${(1 - value / max) * 100}% 0 0)` }}><Level value={value} muted={!!data.tv.muted} /></div>
     </div>
   );
 }
-const Level = ({ value }: { value: number }) => <div className="level"><Icon name="plus" size={26} /><b>{value}</b><Icon name="minus" size={26} /></div>;
+const Level = ({ value, muted }: { value: number; muted: boolean }) => <div className="level"><Icon name="plus" size={26} /><b key={value}>{value}</b><Icon name={muted ? "mute" : "vol"} size={26} /></div>;
 
 /* ---------- what plays ---------- */
 const time = (ms: number) => { const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), two = (n: number) => String(n).padStart(2, "0"); return (h ? `${h}:${two(Math.floor(s / 60) % 60)}` : Math.floor(s / 60)) + ":" + two(s % 60); };
@@ -102,12 +105,12 @@ function NowPlaying({ data, playing }: { data: Data; playing: Playing }) {
   const button = (icon: IconName, label: string, action: string, value?: number) => <button type="button" aria-label={label} onClick={() => act(action, value)}><Icon name={icon} size={26} /></button>;
   return (
     <section className="now" aria-label="מתנגן עכשיו">
-      <div><Art data={data} playing={playing} /><p dir="auto">{playing.title ?? app?.label}<small>{playing.by ?? (playing.title ? app?.label : "")}</small></p></div>
+      <div key={playing.title}><Art data={data} playing={playing} /><p dir="auto">{playing.title ?? app?.label}<small>{playing.by ?? (playing.title ? app?.label : "")}</small></p></div>
       {!!playing.length && playing.at !== undefined && <Seek playing={playing} seen={data.tv.seen ?? 0} />}
       <div className="transport" dir="ltr">
         {playing.can.includes("previous") && button("previous", "הקודם", "previous")}
         {button("rewind", "10 שניות אחורה", "jump", -10_000)}
-        <button type="button" className="play" aria-label={playing.on ? "השהיה" : "ניגון"} onClick={() => act("playPause")}><Icon name={playing.on ? "pause" : "playing"} size={30} /></button>
+        <button type="button" className="play" aria-label={playing.on ? "השהיה" : "ניגון"} onClick={() => act("playPause")}><span key={String(playing.on)}><Icon name={playing.on ? "pause" : "playing"} size={30} /></span></button>
         {button("forward", "10 שניות קדימה", "jump", 10_000)}
         {playing.can.includes("next") && button("next", "הבא", "next")}
       </div>
@@ -119,7 +122,7 @@ function NowPlaying({ data, playing }: { data: Data; playing: Playing }) {
 function Typing({ app, ready, onClose }: { app: string; ready: boolean; onClose: () => void }) {
   const [words, setWords] = useState(""), search = KINDS[app]?.search, clean = words.trim();
   const type = () => { if (words) { press("text", words); setWords(""); } };
-  const find = () => { if (clean) { press("link", `${app} ${search![1](encodeURIComponent(clean))}`); onClose(); } };
+  const find = () => { if (clean) { press("link", `${app} ${search![1](encodeURIComponent(clean))}`); smoothly(onClose, "sheet"); } };
   return (
     <Sheet title={search ? `חיפוש ב${search[0]}` : "הקלדה בטלוויזיה"} onClose={onClose}>
       <form className="typing" onSubmit={(e) => { e.preventDefault(); search ? find() : type(); }}>
@@ -148,7 +151,7 @@ const Notice = ({ title, children }: { title: string; children: ReactNode }) => 
 export function Remote({ data }: { data: Data }) {
   const on = isOn(data) && data.connected, ready = data.tv.remote === "ready", id = data.tv.app ?? "";
   const s = settingsOf(data.state), apps = sortApps(data.tv.apps ?? [], s).filter((a) => !s.appsHidden.includes(a.id)), current = data.tv.apps?.find((a) => a.id === id);
-  const [typing, setTyping] = useState(false), kind = KINDS[id];
+  const [typing, setTyping] = useState(false), [lean, setLean] = useState(""), kind = KINDS[id];
   // the box keeps its line for keys open only while a phone shows the remote
   useEffect(() => {
     if (!on) return;
@@ -162,23 +165,23 @@ export function Remote({ data }: { data: Data }) {
   if (!on) return <Notice title={data.connected ? "הטלוויזיה כבויה" : "אין חיבור לאינטרנט"}>{data.connected ? "מדליקים אותה בשלט הרגיל, והשלט כאן יתעורר לבד." : "השלט יעבוד כשהחיבור יחזור."}</Notice>;
   return (
     <>
-      <div className="strip">{apps.map((a) => <button type="button" key={a.id} aria-label={`פתיחת ${a.label}`} aria-current={a.id === id || undefined} onClick={() => act("open", a.id)}><Tile app={a} /></button>)}</div>
+      <div className="strip">{apps.map((a, i) => <button type="button" key={a.id} style={{ "--i": i } as CSSProperties} aria-label={`פתיחת ${a.label}`} aria-current={a.id === id || undefined} onClick={() => act("open", a.id)}><Tile app={a} /></button>)}</div>
       {!ready && data.tv.remote && <Permission data={data} />}
       <div className="pad">
-        <div className="dpad" dir="ltr" inert={!ready}>
-          <Repeat className="u" code={KEY.up} label="למעלה" icon="up" /><Repeat className="r" code={KEY.right} label="ימינה" icon="right" />
-          <Repeat className="d" code={KEY.down} label="למטה" icon="down" /><Repeat className="l" code={KEY.left} label="שמאלה" icon="left" /><Ok />
+        <div className="dpad" dir="ltr" inert={!ready} data-lean={lean}>
+          <Repeat onLean={setLean} side="u" code={KEY.up} label="למעלה" icon="up" /><Repeat onLean={setLean} side="r" code={KEY.right} label="ימינה" icon="right" />
+          <Repeat onLean={setLean} side="d" code={KEY.down} label="למטה" icon="down" /><Repeat onLean={setLean} side="l" code={KEY.left} label="שמאלה" icon="left" /><Ok />
         </div>
         <Volume data={data} />
       </div>
       <div className="main-keys">
-        <button type="button" disabled={!data.tv.back} onClick={() => act("back")}><Icon name="back" size={26} />חזרה</button>
-        <button type="button" onClick={() => act("home")}><Icon name="home" size={26} />מסך הבית</button>
-        <button type="button" disabled={!ready && !kind?.search} onClick={() => setTyping(true)}><Icon name={kind?.search ? "search" : "keyboard"} size={26} />{kind?.search ? "חיפוש" : "הקלדה"}</button>
-        <button type="button" aria-pressed={!!data.tv.muted} onClick={() => act("mute")}><Icon name={data.tv.muted ? "mute" : "vol"} size={26} />{data.tv.muted ? "מושתק" : "השתקה"}</button>
+        <button type="button" disabled={!data.tv.back} onClick={() => act("back")}><span><Icon name="back" size={26} /></span>חזרה</button>
+        <button type="button" onClick={() => act("home")}><span><Icon name="home" size={26} /></span>מסך הבית</button>
+        <button type="button" disabled={!ready && !kind?.search} onClick={() => setTyping(true)}><span><Icon name={kind?.search ? "search" : "keyboard"} size={26} /></span>{kind?.search ? "חיפוש" : "הקלדה"}</button>
+        <button type="button" aria-pressed={!!data.tv.muted} onClick={() => act("mute")}><span><Icon name={data.tv.muted ? "vol" : "mute"} size={26} /></span>{data.tv.muted ? "החזרת קול" : "השתקה"}</button>
       </div>
-      {!!kind?.keys.length && <div className="own" inert={!ready}><span>{current?.label}</span>{kind.keys.map(([icon, name, code]) => <button type="button" className="pill" key={code} onClick={() => { tap(); key(code); }}><Icon name={icon} size={20} />{name}</button>)}</div>}
       {data.tv.playing && <NowPlaying data={data} playing={data.tv.playing} />}
+      {!!kind?.keys.length && <div className="own" inert={!ready}><span>{current?.label}</span>{kind.keys.map(([icon, name, code]) => <button type="button" className="pill" key={code} onClick={() => { tap(); key(code); }}><Icon name={icon} size={20} />{name}</button>)}</div>}
       {typing && <Typing app={id} ready={ready} onClose={() => setTyping(false)} />}
     </>
   );

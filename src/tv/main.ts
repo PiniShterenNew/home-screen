@@ -1,5 +1,5 @@
 import "@fontsource-variable/heebo";
-import { FILL, place } from "../shared/frame";
+import { paint, soft } from "../shared/frame";
 import { countdownText, CURRENCIES, liveNotes, settingsOf, sortApps, type HomeState, type TvApp, type WidgetId } from "../shared/model";
 import { sceneUrl, type Hour } from "../shared/scene";
 import "./tv.css";
@@ -69,43 +69,22 @@ async function background() {
   }
   clearTimeout(photoTimer);
   if (s.background === "photos" && ids.length) photoTimer = window.setTimeout(() => { photoAt++; background(); }, photo ? s.photoSeconds * 1000 : 3000);
-  const frame = (photo && s.frames[photo]) || FILL, key = url + JSON.stringify(frame);
+  const frame = photo ? s.frames[photo] : undefined, key = url + JSON.stringify(frame);
   if (key === showing) return;
   showing = key;
   const image = new Image();
   image.src = url;
   try { await image.decode(); } catch { return; }
   if (showing !== key) return;
-  const layers = document.querySelectorAll<HTMLElement>(".bg");
+  const layers = document.querySelectorAll<HTMLCanvasElement>("canvas.bg");
   layer ^= 1;
-  const at = place(image.naturalWidth, image.naturalHeight, frame);
-  Object.assign(layers[layer].style, {
-    backgroundImage: `url("${url}"), url("${fill(image)}")`, backgroundRepeat: "no-repeat",
-    backgroundSize: `${at.width}px ${at.height}px, 100% 100%`, backgroundPosition: `${at.left}px ${at.top}px, 0 0`,
-  });
+  paint(layers[layer].getContext("2d")!, image, frame);
   layers[layer].classList.add("on");
   layers[layer ^ 1].classList.remove("on");
   document.body.classList.toggle("photos", !!photo);
   // Blurred once per picture at a small size. A live blur is more than this box can keep up with.
-  const [canvas, g] = small();
-  g.filter = "blur(11px) saturate(160%)";
-  g.drawImage(await picture(fill(image)), -12, -12, 504, 294);
-  g.drawImage(image, at.left / 4 - 12, at.top / 4 - 12, at.width / 4 + 24, at.height / 4 + 24);
-  glass = `url("${canvas.toDataURL("image/jpeg", 0.8)}")`;
+  glass = `url("${soft(layers[layer], 480, 270, 40).toDataURL("image/jpeg", 0.85)}")`;
   paintGlass();
-}
-function small() {
-  const canvas = Object.assign(document.createElement("canvas"), { width: 480, height: 270 });
-  return [canvas, canvas.getContext("2d")!] as const;
-}
-async function picture(src: string) { const image = new Image(); image.src = src; await image.decode(); return image; }
-/** What lies around a picture that does not fill the screen: the same picture, large, dark and soft. */
-function fill(image: HTMLImageElement) {
-  const [canvas, g] = small(), scale = Math.max(480 / image.naturalWidth, 270 / image.naturalHeight) * 1.2;
-  const w = image.naturalWidth * scale, h = image.naturalHeight * scale;
-  g.filter = "blur(18px) brightness(55%)";
-  g.drawImage(image, (480 - w) / 2, (270 - h) / 2, w, h);
-  return canvas.toDataURL("image/jpeg", 0.8);
 }
 let glass = "";
 function paintGlass() {

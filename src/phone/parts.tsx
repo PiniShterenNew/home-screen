@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import type { HomeState, TvApp } from "../shared/model";
 import { Icon, type IconName } from "./icons";
+import { smoothly, tap } from "./motion";
 import { isOn, type Data } from "./store";
 
-export const tap = () => navigator.vibrate?.(12);
+export { tap };
 export function Round({ icon, label, onClick, accent, disabled }: { icon: IconName; label: string; onClick: () => void; accent?: boolean; disabled?: boolean }) {
   return <button type="button" className={"round" + (accent ? " accent" : "")} aria-label={label} onClick={onClick} disabled={disabled}><Icon name={icon} size={22} /></button>;
 }
@@ -21,12 +22,22 @@ export function TvPage({ data, state = data.state, clear }: { data: Data; state?
   }, [state, data.tv.apps, data.photos]);
   return <iframe ref={frame} src={"/tv/?preview" + (clear ? "&clear" : "")} title="מה שמופיע על הטלוויזיה" tabIndex={-1} />;
 }
-export function Preview({ data, state }: { data: Data; state?: HomeState }) {
+/** The television as an object: dark glass when off, and it comes to life when it is turned on. */
+export function Preview({ data, state, hidden }: { data: Data; state?: HomeState; hidden?: boolean }) {
   const on = isOn(data) && data.connected;
   return (
-    <div className={"preview" + (on ? "" : " off")}>
-      <TvPage data={data} state={state} />
-      {!on && <div className="off-text"><strong>{data.connected ? "הטלוויזיה כבויה" : "אין חיבור לאינטרנט"}</strong><span>{data.connected ? "מה שתכתוב יופיע כשתידלק" : "מה שתכתוב יישלח כשהחיבור יחזור"}</span></div>}
+    <div className={"tv" + (on ? " on" : "")} hidden={hidden}>
+      <div className="glass"><TvPage data={data} state={state} /></div>
+      <p className="off-text" aria-hidden={on}><strong>{data.connected ? "הטלוויזיה כבויה" : "אין חיבור לאינטרנט"}</strong>{data.connected ? "מה שתכתוב יופיע כשתידלק" : "מה שתכתוב יישלח כשהחיבור יחזור"}</p>
+    </div>
+  );
+}
+/** One of a few, with a thumb that slides to the chosen one. */
+export function Segments<T extends string>({ options, value, onPick, className = "segments", role = "tab", children }: { options: T[]; value: T; onPick: (v: T) => void; className?: string; role?: "tab" | "link"; children: (v: T) => ReactNode }) {
+  return (
+    <div className={className} role={role === "tab" ? "tablist" : undefined} style={{ "--n": options.length, "--at": options.indexOf(value) } as object}>
+      <i aria-hidden />
+      {options.map((v) => <button type="button" key={v} {...(role === "tab" ? { role, "aria-selected": v === value } : { "aria-current": v === value ? "page" as const : undefined })} onClick={() => { if (v !== value) { tap(); onPick(v); } }}>{children(v)}</button>)}
     </div>
   );
 }
@@ -34,13 +45,14 @@ export function Preview({ data, state }: { data: Data; state?: HomeState }) {
 export function Sheet({ title, onClose, onSave, children }: { title: string; onClose: () => void; onSave?: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null), from = useRef<number | null>(null), [dy, setDy] = useState(0);
   useEffect(() => { ref.current?.showModal(); }, []);
-  const end = () => { if (dy > 110) onClose(); from.current = null; setDy(0); };
+  const close = () => smoothly(onClose, "sheet");
+  const end = () => { if (dy > 110) close(); from.current = null; setDy(0); };
   return (
-    <dialog ref={ref} className="sheet" aria-label={title} onCancel={onClose} onClick={(e) => e.target === ref.current && onClose()}>
+    <dialog ref={ref} className="sheet" aria-label={title} onCancel={(e) => { e.preventDefault(); close(); }} onClick={(e) => e.target === ref.current && close()}>
       <div className="sheet-body" style={dy ? { transform: `translateY(${dy}px)`, transition: "none" } : undefined}>
         <div className="grab" onPointerDown={(e) => { from.current = e.clientY; e.currentTarget.setPointerCapture(e.pointerId); }}
           onPointerMove={(e) => from.current !== null && setDy(Math.max(0, e.clientY - from.current))} onPointerUp={end} onPointerCancel={end} />
-        <header><h1>{title}</h1><button type="button" className="pill accent" onClick={() => { onSave?.(); onClose(); }}>{onSave ? "שמירה" : "סגירה"}</button></header>
+        <header><h1>{title}</h1><button type="button" className="pill accent" onClick={() => { onSave?.(); close(); }}>{onSave ? "שמירה" : "סגירה"}</button></header>
         {children}
       </div>
     </dialog>
