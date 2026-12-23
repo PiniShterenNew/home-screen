@@ -19,7 +19,7 @@ const hhmm = fmt({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 let state: HomeState | null = null, apps: (TvApp & { banner?: boolean })[] = [], photos: Record<string, string> = {};
 let weather: Weather | null = null, shabbat: { title: string; times: string } | null = null;
 let feeds: { events?: { at: string; title: string; allDay: boolean }[] | null; headlines?: string[] | null; quotes?: { id: string; value: string; change?: string | null }[] | null } = {};
-let known: Set<string> | null = null, lastPress = Date.now(), turn = 0;
+let known: Set<string> | null = null, lastPress = Date.now(), pressed = false, turn = 0;
 
 /* ---------- size ---------- */
 const fit = () => ($("#stage").style.transform = `scale(${innerWidth / 1920})`);
@@ -154,7 +154,8 @@ setInterval(() => { turn++; cards(); }, 60_000);
 
 /* ---------- apps ---------- */
 function dock() {
-  const nav = $("#apps"), focused = (document.activeElement as HTMLElement)?.dataset?.id, s = settingsOf(state ?? {});
+  // until a key is pressed the first app is the one marked, whatever order arrives
+  const nav = $("#apps"), focused = pressed ? (document.activeElement as HTMLElement)?.dataset?.id : undefined, s = settingsOf(state ?? {});
   nav.className = "glass";
   nav.innerHTML = "";
   if (dream) return;
@@ -180,6 +181,7 @@ function dock() {
 addEventListener("keydown", (e) => {
   const resting = document.body.classList.contains("rest");
   lastPress = Date.now();
+  pressed = true;
   tick();
   const step = { ArrowLeft: "nextElementSibling", ArrowRight: "previousElementSibling" }[e.key] as "nextElementSibling" | undefined;
   if (resting || !$("#pair").hidden || e.key.startsWith("Arrow")) e.preventDefault();
