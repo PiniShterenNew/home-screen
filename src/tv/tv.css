@@ -1,0 +1,82 @@
+:root { --soft: #d5dee8; --muted: #b4c4d3; --sun: #ffb84d; --rain: #7cc7f2; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; background: #060c18; }
+body { color: #fff; font-family: "Heebo Variable", Heebo, sans-serif; }
+[hidden] { display: none !important; }
+#stage { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; transform-origin: 0 0; overflow: hidden; }
+.bg { position: absolute; inset: 0; background: center / cover; opacity: 0; transition: opacity 1.6s ease; }
+.bg.on { opacity: 1; }
+#shade { position: absolute; inset: 0; background: linear-gradient(270deg, rgba(6,12,24,.62), rgba(6,12,24,.1) 60%, rgba(6,12,24,.34)); }
+.photos #shade { background: linear-gradient(270deg, rgba(6,12,24,.72), rgba(6,12,24,.22) 60%, rgba(6,12,24,.4)); }
+#home { position: absolute; inset: 0; transition: transform 2s ease; }
+
+#lead { position: absolute; top: 72px; right: 96px; width: 960px; }
+#clock { display: block; font-size: 218px; line-height: .86; font-weight: 500; letter-spacing: -9px; text-align: right; font-variant-numeric: tabular-nums; }
+#date { font-size: 42px; margin-top: 34px; display: flex; gap: 36px; }
+.soft { color: var(--soft); }
+#notes { margin-top: 76px; }
+#notes .top { font-size: 80px; line-height: 1.14; font-weight: 600; letter-spacing: -1.5px; max-width: 900px; text-wrap: balance; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; padding-bottom: 6px; }
+#notes .top.long { font-size: 58px; -webkit-line-clamp: 4; }
+#notes .when { font-size: 32px; margin-top: 16px; color: var(--soft); }
+#notes ul { list-style: none; padding: 0; margin-top: 26px; font-size: 36px; line-height: 1.4; }
+#notes li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+#cards { position: absolute; top: 72px; left: 96px; width: 700px; display: flex; flex-direction: column; gap: 22px; }
+.glass { border-radius: 40px; border: 1px solid rgba(255,255,255,.18); box-shadow: inset 0 1px 0 rgba(255,255,255,.3); background-color: rgba(16,30,48,.72); background-size: 1920px 1080px; background-repeat: no-repeat; }
+.card { padding: 26px 42px; font-size: 32px; }
+.card h2 { font-size: 28px; font-weight: 500; color: var(--muted); margin-bottom: 14px; }
+.now { display: flex; align-items: center; gap: 24px; }
+.now b { font-size: 100px; line-height: 1; font-weight: 500; letter-spacing: -4px; }
+.now p { margin-inline-start: auto; text-align: left; line-height: 1.35; }
+.now p span, .hours span { color: var(--muted); }
+.hours { display: flex; justify-content: space-between; margin-top: 26px; }
+.hours div { display: flex; flex-direction: column; align-items: center; gap: 10px; font-size: 26px; }
+.hours b { font-size: 32px; font-weight: 600; }
+.days { list-style: none; padding: 0; margin-top: 24px; display: grid; gap: 10px; }
+.days li { display: flex; align-items: center; gap: 22px; }
+.days .name { width: 118px; }
+.days .t { width: 62px; text-align: center; font-weight: 600; }
+.days .t.lo { color: var(--muted); font-weight: 400; }
+.days i { position: relative; flex: 1; height: 10px; border-radius: 5px; background: rgba(255,255,255,.2); }
+.days i b { position: absolute; top: 0; bottom: 0; border-radius: 5px; background: var(--sun); }
+.line { font-size: 32px; padding: 18px 42px; border-radius: 32px; display: flex; align-items: center; gap: 24px; min-height: 98px; }
+.line b { font-size: 60px; line-height: 1; font-weight: 600; }
+.rows { list-style: none; padding: 0; display: grid; gap: 10px; }
+.rows li { display: flex; gap: 24px; line-height: 1.25; }
+.rows .when { color: var(--muted); flex: none; min-width: 150px; }
+.rows .what { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.rows .value { margin-right: auto; font-weight: 600; }
+.rows .up { color: #8fe3b0; } .rows .down { color: #ffab9e; }
+.rows .move { min-width: 110px; text-align: left; }
+.w { flex: none; }
+
+#apps { position: absolute; right: 96px; left: 96px; bottom: 54px; border-radius: 44px; padding: 30px 40px; display: flex; gap: 26px; overflow: hidden; scroll-padding: 40px; }
+#apps:empty { display: none; }
+#apps button { flex: 0 0 210px; height: 118px; padding: 0; border: 0; border-radius: 24px; background: #24394c; color: #fff; font: 600 28px "Heebo Variable", sans-serif; display: flex; align-items: center; justify-content: center; transition: transform .16s ease; }
+#apps img { width: 100%; height: 100%; object-fit: cover; border-radius: 24px; }
+#apps button.icon { gap: 14px; padding: 0 16px; }
+#apps button.icon img { width: 60px; height: 60px; border-radius: 14px; }
+#apps button.icon span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#apps button:focus { outline: 5px solid #fff; outline-offset: 5px; transform: scale(1.06); }
+
+#small-weather { position: absolute; left: 96px; bottom: 88px; display: none; align-items: center; gap: 20px; font-size: 46px; color: #dce4ee; }
+.rest #cards, .rest #apps, .rest #notes { display: none; }
+.rest #lead { top: auto; bottom: 88px; }
+.rest #clock { font-size: 250px; letter-spacing: -11px; }
+.rest #date { font-size: 46px; }
+.rest #small-weather { display: flex; }
+.rest #shade { background: rgba(4,8,16,.45); }
+
+#note, #pair { position: absolute; inset: 0; background: rgba(6,12,24,.62); background-size: 1920px 1080px; }
+#note time { position: absolute; top: 72px; right: 96px; font-size: 64px; font-weight: 500; letter-spacing: -2px; }
+#note div { position: absolute; right: 96px; left: 220px; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; gap: 44px; }
+#note div p { font-size: 168px; line-height: 1.08; font-weight: 600; letter-spacing: -4px; text-wrap: balance; overflow-wrap: anywhere; }
+#note div p.long { font-size: 100px; letter-spacing: -2px; } #note div p.longer { font-size: 66px; letter-spacing: 0; line-height: 1.25; }
+#note div span { font-size: 44px; color: var(--soft); }
+#note i { position: absolute; right: 96px; bottom: 84px; width: 520px; height: 8px; border-radius: 4px; background: rgba(255,255,255,.22); overflow: hidden; }
+#note i b { display: block; height: 100%; background: var(--sun); transform-origin: right; animation: drain 12s linear forwards; }
+@keyframes drain { to { transform: scaleX(0); } }
+#pair { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 56px; }
+#pair h1 { font-size: 72px; font-weight: 600; }
+#pair strong { font-size: 260px; line-height: 1; font-weight: 600; letter-spacing: 14px; }
+#pair p { font-size: 38px; color: var(--soft); }

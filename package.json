@@ -1,0 +1,25 @@
+{
+  "name": "home-screen",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test": "node --test test/access.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/heebo": "5.3.1",
+    "@supabase/realtime-js": "2.121.0",
+    "node-ical": "0.27.7",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "@vercel/blob": "3.0.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "typescript": "7.1.2",
+    "vite": "8.4.5"
+  }
+}

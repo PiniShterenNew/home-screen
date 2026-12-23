@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>המסך</title>
+</head>
+<body>
+<div id="stage">
+  <div class="bg"></div><div class="bg"></div>
+  <div id="shade"></div>
+  <main id="home">
+    <section id="lead">
+      <time id="clock" dir="ltr"></time>
+      <p id="date"><span></span><span class="soft"></span></p>
+      <div id="notes"></div>
+    </section>
+    <aside id="cards"></aside>
+    <nav id="apps" aria-label="אפליקציות"></nav>
+    <p id="small-weather"></p>
+  </main>
+  <section id="note" hidden><time dir="ltr"></time><div><p dir="auto"></p><span>עכשיו מהטלפון</span></div><i><b></b></i></section>
+  <section id="pair" hidden><h1>מקלידים את הקוד באפליקציה</h1><strong dir="ltr"></strong><p></p></section>
+</div>
+<script type="module" src="/src/tv/main.ts"></script>
+</body>
+</html>

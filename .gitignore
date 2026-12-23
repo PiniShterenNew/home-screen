@@ -1,0 +1,11 @@
+node_modules
+dist
+test/out
+test/shots
+test/*.png
+test/*.jar
+test/pic.jpg
+android/build
+android/home.apk
+android/home.jks
+android/*.idsig
