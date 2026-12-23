@@ -7,7 +7,8 @@ body { color: #fff; font-family: "Heebo Variable", Heebo, sans-serif; }
 .bg { position: absolute; inset: 0; background: center / cover; opacity: 0; transition: opacity 1.6s ease; }
 .bg.on { opacity: 1; }
 #shade { position: absolute; inset: 0; background: linear-gradient(270deg, rgba(6,12,24,.62), rgba(6,12,24,.1) 60%, rgba(6,12,24,.34)); }
-.photos #shade { background: linear-gradient(270deg, rgba(6,12,24,.72), rgba(6,12,24,.22) 60%, rgba(6,12,24,.4)); }
+.photos #shade { background: linear-gradient(270deg, rgba(6,12,24,.78), rgba(6,12,24,.55) 38%, rgba(6,12,24,.16) 68%, rgba(6,12,24,.36)); }
+.photos #lead { text-shadow: 0 2px 18px rgba(6,12,24,.55); }
 #home { position: absolute; inset: 0; transition: transform 2s ease; }
 
 #lead { position: absolute; top: 72px; right: 96px; width: 960px; }
@@ -15,11 +16,11 @@ body { color: #fff; font-family: "Heebo Variable", Heebo, sans-serif; }
 #date { font-size: 42px; margin-top: 34px; display: flex; gap: 36px; }
 .soft { color: var(--soft); }
 #notes { margin-top: 76px; }
-#notes .top { font-size: 80px; line-height: 1.14; font-weight: 600; letter-spacing: -1.5px; max-width: 900px; text-wrap: balance; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; padding-bottom: 6px; }
+#notes .top { text-align: right; font-size: 80px; line-height: 1.14; font-weight: 600; letter-spacing: -1.5px; max-width: 900px; text-wrap: balance; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; padding-bottom: 6px; }
 #notes .top.long { font-size: 58px; -webkit-line-clamp: 4; }
 #notes .when { font-size: 32px; margin-top: 16px; color: var(--soft); }
 #notes ul { list-style: none; padding: 0; margin-top: 26px; font-size: 36px; line-height: 1.4; }
-#notes li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#notes li { text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 #cards { position: absolute; top: 72px; left: 96px; width: 700px; display: flex; flex-direction: column; gap: 22px; }
 .glass { border-radius: 40px; border: 1px solid rgba(255,255,255,.18); box-shadow: inset 0 1px 0 rgba(255,255,255,.3); background-color: rgba(16,30,48,.72); background-size: 1920px 1080px; background-repeat: no-repeat; }
@@ -32,6 +33,7 @@ body { color: #fff; font-family: "Heebo Variable", Heebo, sans-serif; }
 .hours { display: flex; justify-content: space-between; margin-top: 26px; }
 .hours div { display: flex; flex-direction: column; align-items: center; gap: 10px; font-size: 26px; }
 .hours b { font-size: 32px; font-weight: 600; }
+.hours b span { color: #fff; }
 .days { list-style: none; padding: 0; margin-top: 24px; display: grid; gap: 10px; }
 .days li { display: flex; align-items: center; gap: 22px; }
 .days .name { width: 118px; }
@@ -70,7 +72,7 @@ body { color: #fff; font-family: "Heebo Variable", Heebo, sans-serif; }
 #note, #pair { position: absolute; inset: 0; background: rgba(6,12,24,.62); background-size: 1920px 1080px; }
 #note time { position: absolute; top: 72px; right: 96px; font-size: 64px; font-weight: 500; letter-spacing: -2px; }
 #note div { position: absolute; right: 96px; left: 220px; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; gap: 44px; }
-#note div p { font-size: 168px; line-height: 1.08; font-weight: 600; letter-spacing: -4px; text-wrap: balance; overflow-wrap: anywhere; }
+#note div p { text-align: right; font-size: 168px; line-height: 1.08; font-weight: 600; letter-spacing: -4px; text-wrap: balance; overflow-wrap: anywhere; }
 #note div p.long { font-size: 100px; letter-spacing: -2px; } #note div p.longer { font-size: 66px; letter-spacing: 0; line-height: 1.25; }
 #note div span { font-size: 44px; color: var(--soft); }
 #note i { position: absolute; right: 96px; bottom: 84px; width: 520px; height: 8px; border-radius: 4px; background: rgba(255,255,255,.22); overflow: hidden; }
