@@ -1,5 +1,5 @@
 export type WidgetId = "weather" | "countdown" | "shabbat" | "calendar" | "news" | "markets";
-export const NEWS = { ynet: "ynet", maariv: "מעריב", globes: "גלובס" } as const;
+export const NEWS = { ynet: "ynet", globes: "גלובס" } as const;
 export const CURRENCIES = { USD: "דולר", EUR: "אירו", GBP: "ליש״ט" } as const;
 
 export interface Note { text: string; at: number; until?: number | null; pinned?: boolean | null }

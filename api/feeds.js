@@ -3,7 +3,6 @@ import ical from "node-ical";
 // Only these hosts are ever fetched, so this cannot be used to reach anything else.
 const NEWS = {
   ynet: "https://www.ynet.co.il/Integration/StoryRss2.xml",
-  maariv: "https://www.maariv.co.il/rss/rsschadashot",
   globes: "https://www.globes.co.il/webservice/rss/rssfeeder.asmx/FeederNode?iID=2",
 };
 const CALENDAR_HOSTS = /^(calendar\.google\.com|p\d+-caldav\.icloud\.com|outlook\.(office365|live|office)\.com)$/;
